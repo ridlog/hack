@@ -7,10 +7,16 @@ import type { SessionT } from "../lib/api";
 const BARS = 24;
 
 export default function RecordView(props: {
+  initialQuestion?: string;
+  onQuestionChange?: (q: string) => void;
   onProcessing: () => void;
   onReady: (session: SessionT) => void;
 }) {
-  const [question, setQuestion] = useState("Please introduce yourself briefly.");
+  const [question, setQuestion] = useState(props.initialQuestion ?? "Please introduce yourself briefly.");
+  const updateQuestion = (q: string) => {
+    setQuestion(q);
+    props.onQuestionChange?.(q);
+  };
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
   const [levels, setLevels] = useState<number[]>(new Array(BARS).fill(0));
@@ -125,7 +131,7 @@ export default function RecordView(props: {
         <input
           className="question-input"
           value={question}
-          onChange={(e) => setQuestion(e.target.value)}
+          onChange={(e) => updateQuestion(e.target.value)}
           placeholder="例如：Please introduce yourself briefly."
           disabled={recording || busy}
         />

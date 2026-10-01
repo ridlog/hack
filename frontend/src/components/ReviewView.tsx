@@ -1,12 +1,20 @@
 import { useRef, useState } from "react";
 
 import type { SessionT } from "../lib/api";
+import { fmtTime } from "../lib/fmt";
+import AnalysisPanel from "./AnalysisPanel";
 import CoachReport from "./CoachReport";
 import StatsStrip from "./StatsStrip";
 import TimelineRibbon from "./TimelineRibbon";
 import TranscriptList from "./TranscriptList";
 
-export default function ReviewView({ session }: { session: SessionT }) {
+export default function ReviewView({
+  session,
+  onRetake,
+}: {
+  session: SessionT;
+  onRetake: (question: string) => void;
+}) {
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
@@ -47,9 +55,14 @@ export default function ReviewView({ session }: { session: SessionT }) {
             {session.stats.word_count} 词
           </div>
         </div>
-        <span className={`chip ${session.coach.source === "llm" ? "chip-teal" : "chip-amber"}`}>
-          {session.coach.source === "llm" ? "LLM 深度点评" : "规则引擎点评"}
-        </span>
+        <div className="head-actions">
+          <span className={`chip ${session.coach.source === "llm" ? "chip-teal" : "chip-amber"}`}>
+            {session.coach.source === "llm" ? "LLM 深度点评" : "规则引擎点评"}
+          </span>
+          <button className="btn btn-retake" onClick={() => onRetake(session.question)}>
+            ↻ 重答这题
+          </button>
+        </div>
       </div>
 
       <StatsStrip stats={session.stats} />
@@ -61,12 +74,15 @@ export default function ReviewView({ session }: { session: SessionT }) {
 
       <div className="review-grid">
         <CoachReport coach={session.coach} onSeek={seek} />
-        <TranscriptList
-          sentences={session.sentences}
-          moments={session.moments}
-          currentTime={time}
-          onSeek={seek}
-        />
+        <div className="right-col">
+          <AnalysisPanel session={session} currentTime={time} onSeek={seek} />
+          <TranscriptList
+            sentences={session.sentences}
+            moments={session.moments}
+            currentTime={time}
+            onSeek={seek}
+          />
+        </div>
       </div>
 
       <div className="playbar">
@@ -94,6 +110,5 @@ export default function ReviewView({ session }: { session: SessionT }) {
 }
 
 function fmt(s: number): string {
-  const v = Math.max(0, Math.floor(s));
-  return `${String(Math.floor(v / 60)).padStart(2, "0")}:${String(v % 60).padStart(2, "0")}`;
+  return fmtTime(s);
 }

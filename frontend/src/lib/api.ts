@@ -25,6 +25,7 @@ export interface MomentT {
 export interface StatsT {
   duration_s: number;
   word_count: number;
+  sentence_count: number;
   net_wpm: number;
   gross_wpm: number;
   filler_count: number;
@@ -34,6 +35,11 @@ export interface StatsT {
   repeat_count: number;
   top_crutch: Record<string, number>;
   top_openers: Record<string, number>;
+}
+
+export interface RatePointT {
+  t: number;
+  wpm: number;
 }
 
 export interface StrengthCardT {
@@ -67,6 +73,7 @@ export interface SessionT {
   sentences: SentenceT[];
   moments: MomentT[];
   stats: StatsT;
+  rate_series: RatePointT[];
   coach: CoachT;
   asr_model: string;
 }

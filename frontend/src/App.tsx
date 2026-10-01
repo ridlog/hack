@@ -12,6 +12,7 @@ type View =
 
 export default function App() {
   const [view, setView] = useState<View>({ name: "record" });
+  const [question, setQuestion] = useState("Please introduce yourself briefly.");
 
   useEffect(() => {
     const id = new URLSearchParams(window.location.search).get("s");
@@ -29,6 +30,12 @@ export default function App() {
   const onReady = (session: SessionT) => {
     window.history.replaceState(null, "", `?s=${session.id}`);
     setView({ name: "review", session });
+  };
+
+  const onRetake = (q: string) => {
+    setQuestion(q);
+    window.history.replaceState(null, "", window.location.pathname);
+    setView({ name: "record" });
   };
 
   return (
@@ -52,7 +59,12 @@ export default function App() {
 
       <main className="main">
         {view.name === "record" && (
-          <RecordView onProcessing={() => setView({ name: "processing" })} onReady={onReady} />
+          <RecordView
+            initialQuestion={question}
+            onQuestionChange={setQuestion}
+            onProcessing={() => setView({ name: "processing" })}
+            onReady={onReady}
+          />
         )}
         {view.name === "processing" && (
           <div className="processing">
@@ -61,7 +73,7 @@ export default function App() {
             <p className="muted">本地语音识别运行中，首次使用需下载识别模型</p>
           </div>
         )}
-        {view.name === "review" && <ReviewView session={view.session} />}
+        {view.name === "review" && <ReviewView session={view.session} onRetake={onRetake} />}
       </main>
     </div>
   );

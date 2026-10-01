@@ -199,3 +199,44 @@ blockquote {
 }
 .time-label { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .playbar input[type="range"] { flex: 1; accent-color: var(--amber); }
+
+/* ── 表达分析手风琴 ───────────────────────── */
+.right-col { min-width: 0; }
+.head-actions { display: flex; align-items: center; gap: 10px; }
+.btn-retake { border-color: rgba(57, 211, 187, 0.5); color: var(--teal); }
+
+.analysis .group-label { font-size: 12.5px; color: var(--muted); margin: 12px 0 6px; }
+.analysis .group-label:first-of-type { margin-top: 0; }
+.arow { border-top: 1px solid var(--border); }
+.arow:first-of-type { border-top: none; }
+.arow-head {
+  width: 100%; display: flex; align-items: center; gap: 10px;
+  background: none; border: none; color: var(--text); padding: 11px 2px;
+  cursor: pointer; font-size: 14px; text-align: left;
+}
+.arow-head:disabled { cursor: default; }
+.arow-head:hover:not(:disabled) .arow-label { color: var(--amber); }
+.caret { color: var(--teal); width: 14px; display: inline-block; }
+.caret.hidden { visibility: hidden; }
+.arow-label { flex: 1; font-weight: 600; }
+.arow-value { color: var(--teal); font-size: 13.5px; }
+.muted-row .arow-value { color: var(--muted); }
+.arow-body { padding: 2px 2px 14px 24px; }
+.arow-tip { font-size: 13.5px; margin: 4px 0 10px; color: var(--text); }
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; }
+.evi-chip {
+  background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+  border-radius: 999px; padding: 6px 12px; font-size: 13px; cursor: pointer;
+  display: inline-flex; align-items: center; gap: 7px;
+}
+.evi-chip:hover { border-color: var(--teal); }
+.play-dot { color: var(--teal); font-size: 10px; }
+
+/* 语速仪表盘与曲线 */
+.rate-body { margin-bottom: 4px; }
+.gauge { width: 210px; display: block; margin: 0 auto; }
+.gauge-num { font-size: 26px; font-weight: 700; fill: var(--text); }
+.gauge-label { font-size: 11px; fill: var(--muted); }
+.chart-title { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 10px; }
+.rate-chart { width: 100%; display: block; cursor: crosshair; }
+.chart-label { font-size: 10px; fill: var(--muted); }
