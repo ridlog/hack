@@ -1,0 +1,84 @@
+"""领域模型：转写词、句子、表达事件、统计与教练报告。"""
+
+from __future__ import annotations
+
+from typing import Literal, Optional
+
+from pydantic import BaseModel
+
+MomentType = Literal["filler", "elongation", "weak", "pause", "repeat", "opener", "crutch"]
+
+
+class Word(BaseModel):
+    text: str
+    start: float
+    end: float
+
+
+class Sentence(BaseModel):
+    index: int
+    start: float
+    end: float
+    text: str
+    words: list[Word]
+
+
+class Moment(BaseModel):
+    """一个可定位的表达事件：时间轴上的一个刻度。"""
+
+    type: MomentType
+    start: float
+    end: float
+    duration: Optional[float] = None
+    detail: str = ""
+    sentence_index: Optional[int] = None
+    word_indexes: Optional[list[int]] = None
+
+
+class Stats(BaseModel):
+    duration_s: float
+    word_count: int
+    net_wpm: float
+    gross_wpm: float
+    filler_count: int
+    weak_filler_count: int
+    pause_count: int
+    pause_total_s: float
+    repeat_count: int
+    top_crutch: dict[str, int]
+    top_openers: dict[str, int]
+
+
+class StrengthCard(BaseModel):
+    quote_en: Optional[str] = None
+    quote_time: Optional[float] = None
+    why_zh: str
+
+
+class GrowthCard(BaseModel):
+    quote_en: str
+    quote_time: Optional[float] = None
+    why_zh: str
+    fix_en: Optional[str] = None
+    fix_zh: Optional[str] = None
+
+
+class CoachReport(BaseModel):
+    source: Literal["llm", "heuristic"]
+    summary_zh: list[str]
+    strengths: list[StrengthCard]
+    growth_areas: list[GrowthCard]
+    follow_ups: list[str]
+
+
+class SessionOut(BaseModel):
+    id: str
+    created_at: str
+    question: str
+    duration_s: float
+    audio_url: str
+    sentences: list[Sentence]
+    moments: list[Moment]
+    stats: Stats
+    coach: CoachReport
+    asr_model: str
