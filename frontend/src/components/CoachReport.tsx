@@ -1,0 +1,87 @@
+import type { CoachT, GrowthCardT, StrengthCardT } from "../lib/api";
+
+export default function CoachReport(props: { coach: CoachT; onSeek: (t: number) => void }) {
+  const { coach } = props;
+  return (
+    <div className="coach">
+      <section className="panel">
+        <div className="panel-title num">00 · 小结</div>
+        <ul className="summary">
+          {coach.summary_zh.map((line, i) => (
+            <li key={i}>{line}</li>
+          ))}
+        </ul>
+      </section>
+
+      <section className="panel">
+        <div className="panel-title num">01 · 做得好</div>
+        {coach.strengths.length === 0 && <p className="muted">这一段没有特别突出之处，先完整讲顺。</p>}
+        {coach.strengths.map((c, i) => (
+          <Strength key={i} card={c} onSeek={props.onSeek} />
+        ))}
+      </section>
+
+      <section className="panel">
+        <div className="panel-title num">02 · 需要改进</div>
+        {coach.growth_areas.length === 0 && <p className="muted">没有检出明显问题。</p>}
+        {coach.growth_areas.map((c, i) => (
+          <Growth key={i} card={c} onSeek={props.onSeek} />
+        ))}
+      </section>
+
+      <section className="panel">
+        <div className="panel-title num">03 · 追问预演</div>
+        <p className="muted small">面试官最可能接着问的问题——下次练习就从这里开始：</p>
+        <ol className="followups">
+          {coach.follow_ups.map((q, i) => (
+            <li key={i}>{q}</li>
+          ))}
+        </ol>
+      </section>
+    </div>
+  );
+}
+
+function TimeChip({ t, onSeek }: { t: number | null; onSeek: (t: number) => void }) {
+  if (t == null) return null;
+  return (
+    <button className="time-chip mono" onClick={() => onSeek(Math.max(0, t - 0.3))} title="回放这一句">
+      {t.toFixed(1)}s ▸
+    </button>
+  );
+}
+
+function Strength({ card, onSeek }: { card: StrengthCardT; onSeek: (t: number) => void }) {
+  return (
+    <div className="card strength">
+      {card.quote_en && (
+        <div className="quote-row">
+          <blockquote>“{card.quote_en}”</blockquote>
+          <TimeChip t={card.quote_time} onSeek={onSeek} />
+        </div>
+      )}
+      <p className="why">{card.why_zh}</p>
+    </div>
+  );
+}
+
+function Growth({ card, onSeek }: { card: GrowthCardT; onSeek: (t: number) => void }) {
+  return (
+    <div className="card growth">
+      {card.quote_en && (
+        <div className="quote-row">
+          <blockquote>“{card.quote_en}”</blockquote>
+          <TimeChip t={card.quote_time} onSeek={onSeek} />
+        </div>
+      )}
+      <p className="why">{card.why_zh}</p>
+      {(card.fix_en || card.fix_zh) && (
+        <div className="fix">
+          <div className="fix-label">✎ 试着这样说</div>
+          {card.fix_en && <p className="fix-en">{card.fix_en}</p>}
+          {card.fix_zh && <p className="fix-zh muted">{card.fix_zh}</p>}
+        </div>
+      )}
+    </div>
+  );
+}
