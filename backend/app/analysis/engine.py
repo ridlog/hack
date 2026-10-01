@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from app.schemas import Moment, Sentence, Stats, Word
 
 from app.analysis.disfluency import detect_fillers, detect_pauses, is_pure_filler, normalize_token
-from app.analysis.rate import compute_rate
+from app.analysis.rate import compute_rate, compute_rate_series
 from app.analysis.repetition import (
     detect_crutch_words,
     detect_immediate_repeats,
@@ -25,6 +25,7 @@ class AnalysisResult:
     sentences: list[Sentence]
     moments: list[Moment]
     stats: Stats
+    rate_series: list[dict]
 
 
 def _assign_sentence_index(sentences: list[Sentence], moment: Moment) -> int | None:
@@ -70,6 +71,7 @@ def analyze(words: list[Word]) -> AnalysisResult:
     stats = Stats(
         duration_s=rate["duration_s"],
         word_count=rate["word_count"],
+        sentence_count=len(sentences),
         net_wpm=rate["net_wpm"],
         gross_wpm=rate["gross_wpm"],
         filler_count=sum(1 for m in filler_moments if m.type in ("filler", "elongation")),
@@ -80,4 +82,5 @@ def analyze(words: list[Word]) -> AnalysisResult:
         top_crutch=_top(crutch_counts),
         top_openers=_top(opener_counts),
     )
-    return AnalysisResult(sentences=sentences, moments=moments, stats=stats)
+    rate_series = compute_rate_series(words)
+    return AnalysisResult(sentences=sentences, moments=moments, stats=stats, rate_series=rate_series)

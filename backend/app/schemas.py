@@ -35,9 +35,15 @@ class Moment(BaseModel):
     word_indexes: Optional[list[int]] = None
 
 
+class RatePoint(BaseModel):
+    t: float
+    wpm: float
+
+
 class Stats(BaseModel):
     duration_s: float
     word_count: int
+    sentence_count: int
     net_wpm: float
     gross_wpm: float
     filler_count: int
@@ -80,5 +86,6 @@ class SessionOut(BaseModel):
     sentences: list[Sentence]
     moments: list[Moment]
     stats: Stats
+    rate_series: list[RatePoint]
     coach: CoachReport
     asr_model: str

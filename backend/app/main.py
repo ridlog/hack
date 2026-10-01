@@ -74,6 +74,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
             sentences=result.sentences,
             moments=result.moments,
             stats=result.stats,
+            rate_series=result.rate_series,
             coach=report,
             asr_model=asr.model_name,
         )

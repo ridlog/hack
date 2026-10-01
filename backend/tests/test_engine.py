@@ -33,3 +33,14 @@ def test_moment_carries_word_indexes(w):
     res = analyze(words)
     repeat = [m for m in res.moments if m.type == "repeat"][0]
     assert repeat.word_indexes == [0, 1]
+
+
+def test_stats_include_sentence_count_and_rate_series(w):
+    words = [
+        w("I", 0, 0.2), w("um", 0.3, 0.6), w("think.", 0.7, 1.0),
+        w("Great.", 1.3, 1.6), w("Yes.", 1.7, 2.0),
+    ]
+    res = analyze(words)
+    assert res.stats.sentence_count == 3
+    assert res.rate_series  # 有语速采样点
+    assert all("t" in p and "wpm" in p for p in res.rate_series)

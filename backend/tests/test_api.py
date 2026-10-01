@@ -61,6 +61,8 @@ def test_full_session_flow(client):
     assert data["stats"]["word_count"] == 4
     assert data["stats"]["filler_count"] == 1
     assert data["stats"]["pause_count"] == 1
+    assert data["stats"]["sentence_count"] == 2
+    assert len(data["rate_series"]) >= 1
     assert data["coach"]["summary_zh"] == ["ok"]
     assert data["audio_url"].startswith("/api/sessions/")
     sid = data["id"]
