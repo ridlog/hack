@@ -9,10 +9,7 @@ const m = (type: string, detail: string, start: number): MomentT =>
 describe("groupByToken", () => {
   it("merges same token across case and counts", () => {
     const groups = groupByToken([m("filler", "Um,", 0.5), m("filler", "um", 2.5), m("weak", "like", 3.0)], ["filler"]);
-    expect(groups).toEqual([
-      { token: "um", count: 2, start: 0.5 },
-      { token: "like", count: 1, start: 3.0 },
-    ]);
+    expect(groups).toEqual([{ token: "um", count: 2, start: 0.5 }]);
   });
 
   it("filters by type", () => {
