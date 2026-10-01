@@ -1,0 +1,91 @@
+# API 文档
+
+Base URL：`http://127.0.0.1:8000` · 交互式文档：`/api/docs`（FastAPI 自动生成）
+
+## 会话
+
+### `POST /api/sessions` — 上传音频，转写 + 分析 + 教练报告
+
+| 参数 | 位置 | 类型 | 说明 |
+|---|---|---|---|
+| `audio` | form-data file | WAV（必填） | 前端已统一编码为 16-bit PCM WAV；其他格式需自行解码 |
+| `question` | form-data text | string | 面试问题，默认 `Please introduce yourself briefly.`；进入 LLM 提示词与跟进问题生成 |
+
+```bash
+curl -X POST http://127.0.0.1:8000/api/sessions \
+  -F "audio=@/tmp/elo_demo.wav;type=audio/wav" \
+  -F "question=Please introduce yourself briefly."
+```
+
+**200 响应**（`SessionOut`，节选）：
+
+```json
+{
+  "id": "7f9d1750cb04",
+  "created_at": "2026-10-01T20:38:12+00:00",
+  "question": "Please introduce yourself briefly.",
+  "duration_s": 16.7,
+  "audio_url": "/api/sessions/7f9d1750cb04/audio",
+  "sentences": [
+    {
+      "index": 0, "start": 0.0, "end": 4.9,
+      "text": "Um, Hi, I am a graduate student at Um, the Chinese University of Hong Kong,",
+      "words": [{ "text": "Um,", "start": 0.0, "end": 0.4 }]
+    }
+  ],
+  "moments": [
+    { "type": "filler", "start": 0.0, "end": 0.4, "duration": null,
+      "detail": "Um,", "sentence_index": 0, "word_indexes": [0, 0] },
+    { "type": "pause", "start": 4.9, "end": 6.3, "duration": 1.4,
+      "detail": "停顿 1.4s", "sentence_index": 0, "word_indexes": null }
+  ],
+  "stats": {
+    "duration_s": 16.7, "word_count": 42, "sentence_count": 5,
+    "net_wpm": 148.85, "gross_wpm": 148.85,
+    "filler_count": 3, "weak_filler_count": 2,
+    "pause_count": 0, "pause_total_s": 0.0,
+    "repeat_count": 0, "top_crutch": { "like": 1 }, "top_openers": { "and": 3 }
+  },
+  "rate_series": [{ "t": 0.0, "wpm": 157.5 }, { "t": 2.0, "wpm": 150.0 }],
+  "coach": {
+    "source": "heuristic",
+    "summary_zh": ["时长 17 秒，共 42 词，净语速 149 词/分钟。"],
+    "strengths": [{ "quote_en": "…", "quote_time": 0.0, "why_zh": "…" }],
+    "growth_areas": [{ "quote_en": "yeah.", "quote_time": 16.9,
+                       "why_zh": "结尾收得仓促…",
+                       "fix_en": "That's a quick snapshot of who I am — happy to dive deeper into any part.",
+                       "fix_zh": "用一句明确的收束句替代语气词结尾。" }],
+    "follow_ups": ["What drew you to this field in the first place?", "…", "…"]
+  },
+  "asr_model": "base.en"
+}
+```
+
+### `GET /api/sessions` — 列出全部会话
+返回 `[{ "id", "created_at", "question", "duration_s" }]`，按创建时间倒序。
+
+### `GET /api/sessions/{id}` — 会话详情
+返回完整 `SessionOut`。404 = 会话不存在。
+
+### `GET /api/sessions/{id}/audio` — 会话原始录音
+返回 `audio/wav`。404 = 音频不存在。
+
+### `GET /api/health`
+返回 `{ "ok": true, "asr": "base.en" }`（`asr: "fake"` 表示离线演示模式）。
+
+## 错误处理约定
+
+- 上传缺 `audio` 字段 → `422`
+- LLM 调用失败**不报错**：自动回落 `HeuristicCoach`，`coach.source` 字段可区分来源
+- 转写音频太短：前端拦截（<2KB 提示重录），后端照常分析（可能得到空转写 → 空句子/空事件）
+
+## 环境变量
+
+| 变量 | 默认 | 说明 |
+|---|---|---|
+| `OPENAI_API_KEY` | （空=规则引擎） | 启用 LLM 教练 |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | 任意 OpenAI 兼容网关 |
+| `ELO_LLM_MODEL` | `gpt-4o-mini` | 模型名 |
+| `ELO_ASR_MODEL` | `base.en` | whisper 模型（`small.en`/`tiny.en`…） |
+| `ELO_FAKE_ASR` | （关闭） | `=1` 时跳过 ASR，返回固定转写（离线演示/CI） |
+| `ELO_DATA_DIR` | `backend/data` | 会话存储目录 |

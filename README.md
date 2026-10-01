@@ -5,6 +5,16 @@
 
 > 差异化定位：Yoodli 数得出你说了几个 "um"，elo 懂你为什么说 "um" —— 因为你在大脑里翻译。
 
+## 文档导航
+
+| 文档 | 内容 |
+|---|---|
+| [handoff.md](handoff.md) | **交接文档**：从零跑起来、代码导览、开发工作流、已知坑、下一步 |
+| [docs/PRD.md](docs/PRD.md) | 产品需求：定位、人群、竞品摘要、功能清单与优先级、交互原则 |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构：技术栈、数据流、数据模型、设计决策、已知限制 |
+| [docs/API.md](docs/API.md) | API 契约：端点、请求/响应示例、环境变量 |
+| [docs/ROADMAP.md](docs/ROADMAP.md) | P1 任务卡（含验收标准）与 P2 储备 |
+
 ## P0 已实现功能
 
 | 功能 | 说明 |
