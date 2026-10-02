@@ -24,11 +24,10 @@ class AssemblyAIError(Exception):
 
 
 class AssemblyAIASR:
-    model_name = "assemblyai:universal"
-
     def __init__(
         self,
         api_key: str | None = None,
+        speech_model: str | None = None,
         language: str | None = None,
         base_url: str | None = None,
         transport: httpx.BaseTransport | None = None,
@@ -39,7 +38,10 @@ class AssemblyAIASR:
         self.api_key = api_key or os.environ.get("ASSEMBLYAI_API_KEY", "")
         if not self.api_key:
             raise AssemblyAIError("ASSEMBLYAI_API_KEY 未设置（或显式传入 api_key）")
+        # speech_model 已弃用单数参数；API 要求复数数组形式
+        self.speech_model = speech_model or os.environ.get("ELO_AAI_MODEL", "universal-2")
         self.language = language or os.environ.get("ELO_AAI_LANGUAGE", "en")
+        self.model_name = f"assemblyai:{self.speech_model}"
         self.poll_interval = poll_interval
         self.max_wait = max_wait
         self._client = httpx.Client(
@@ -68,15 +70,17 @@ class AssemblyAIASR:
 
     def _upload(self, audio: bytes) -> str:
         resp = self._client.post("/v2/upload", content=audio)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            raise AssemblyAIError(f"上传失败 {resp.status_code}: {resp.text[:200]}")
         return resp.json()["upload_url"]
 
     def _create(self, audio_url: str) -> str:
         body = {
             "audio_url": audio_url,
             "language_code": self.language,
-            "speech_model": "universal",
-            "disfluencies": "keep",
+            "speech_models": [self.speech_model],
+            # 实测（2026-10）：disfluencies 是布尔值，true = 保留 um/uh
+            "disfluencies": True,
             "punctuate": True,
         }
         resp = self._client.post("/v2/transcript", json=body)
@@ -85,14 +89,16 @@ class AssemblyAIASR:
             body.pop("disfluencies")
             body["filler_words"] = True
             resp = self._client.post("/v2/transcript", json=body)
-        resp.raise_for_status()
+        if resp.status_code >= 400:
+            raise AssemblyAIError(f"创建转写失败 {resp.status_code}: {resp.text[:300]}")
         return resp.json()["id"]
 
     def _wait(self, transcript_id: str) -> dict:
         deadline = time.monotonic() + self.max_wait
         while time.monotonic() < deadline:
             resp = self._client.get(f"/v2/transcript/{transcript_id}")
-            resp.raise_for_status()
+            if resp.status_code >= 400:
+                raise AssemblyAIError(f"轮询失败 {resp.status_code}: {resp.text[:200]}")
             data = resp.json()
             if data.get("status") in ("completed", "error"):
                 return data

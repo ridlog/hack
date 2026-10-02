@@ -66,8 +66,37 @@ def test_request_body_asks_to_keep_disfluencies(audio_file):
         return httpx.Response(404)
 
     make_client(handler, poll_interval=0.0).transcribe(audio_file)
-    assert '"disfluencies": "keep"' in seen["body"].replace(" ", "").replace('"disfluencies":"keep"', '"disfluencies": "keep"')
-    assert '"speech_model": "universal"' in seen["body"].replace(" ", "").replace('"speech_model":"universal"', '"speech_model": "universal"')
+    assert '"disfluencies":true' in seen["body"].replace(" ", "")
+    assert '"speech_models": ["universal-2"]' in seen["body"].replace(" ", "").replace('"speech_models":["universal-2"]', '"speech_models": ["universal-2"]')
+
+
+def test_speech_model_configurable(audio_file):
+    seen = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v2/upload":
+            return _ok_upload(request)
+        if request.url.path == "/v2/transcript":
+            seen["body"] = request.read().decode()
+            return httpx.Response(200, json={"id": "t1", "status": "queued"})
+        if request.url.path == "/v2/transcript/t1":
+            return httpx.Response(200, json={"status": "completed", "words": []})
+        return httpx.Response(404)
+
+    make_client(handler, poll_interval=0.0, speech_model="universal-3-5-pro").transcribe(audio_file)
+    assert '"speech_models": ["universal-3-5-pro"]' in seen["body"].replace(" ", "").replace('"speech_models":["universal-3-5-pro"]', '"speech_models": ["universal-3-5-pro"]')
+
+
+def test_api_error_body_is_surfaced(audio_file):
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/v2/upload":
+            return _ok_upload(request)
+        if request.url.path == "/v2/transcript":
+            return httpx.Response(400, json={"error": "The speech_model parameter is deprecated."})
+        return httpx.Response(404)
+
+    with pytest.raises(AssemblyAIError, match="deprecated"):
+        make_client(handler, poll_interval=0.0).transcribe(audio_file)
 
 
 def test_fallback_to_filler_words_on_legacy_api(audio_file):
@@ -120,7 +149,8 @@ def test_poll_timeout_raises(monkeypatch, audio_file):
         make_client(handler, poll_interval=0.0, max_wait=0.05).transcribe(audio_file)
 
 
-def test_missing_key_raises():
+def test_missing_key_raises(monkeypatch):
+    monkeypatch.delenv("ASSEMBLYAI_API_KEY", raising=False)
     with pytest.raises(AssemblyAIError, match="ASSEMBLYAI_API_KEY"):
         AssemblyAIASR(api_key="", transport=httpx.MockTransport(lambda r: httpx.Response(200)))
 
