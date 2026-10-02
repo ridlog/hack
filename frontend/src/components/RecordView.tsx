@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 
 import { blobToWavBlob } from "../lib/audio";
 import { submitAudio } from "../lib/api";
@@ -121,7 +122,12 @@ export default function RecordView(props: {
 
   return (
     <div className="record">
-      <div className="record-card">
+      <motion.div
+        className="record-card"
+        initial={{ y: 22, opacity: 0 }}
+        animate={{ y: 0, opacity: 1 }}
+        transition={{ type: "spring", stiffness: 260, damping: 24 }}
+      >
         <h1>开口之前，先想清楚怎么说</h1>
         <p className="muted">
           录下你的英文回答，elo 会标出填充词、停顿与重复，并给出可以立刻替换的说法。
@@ -137,14 +143,17 @@ export default function RecordView(props: {
         />
 
         <div className={`mic-zone ${recording ? "is-recording" : ""}`}>
-          <button
+          <motion.button
             className={`mic-btn ${recording ? "recording" : ""}`}
             onClick={recording ? stop : start}
             disabled={busy}
             aria-label={recording ? "停止录音" : "开始录音"}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.92 }}
+            transition={{ type: "spring", stiffness: 400, damping: 18 }}
           >
             {recording ? <span className="mic-stop" /> : <MicIcon />}
-          </button>
+          </motion.button>
           <div className="timer">{mm}:{ss}</div>
           <div className="meter" aria-hidden>
             {levels.map((v, i) => (
@@ -168,7 +177,7 @@ export default function RecordView(props: {
         </p>
 
         {error && <div className="error">{error}</div>}
-      </div>
+      </motion.div>
     </div>
   );
 }

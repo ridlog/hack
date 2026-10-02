@@ -1,4 +1,5 @@
 import { useState, type ReactNode } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import { groupByToken, openerChips, pct } from "../lib/analysis";
 import { fmtTime } from "../lib/fmt";
@@ -131,19 +132,29 @@ export default function AnalysisPanel(props: {
           <span className="arow-value">{row.value}</span>
         </button>
         {isOpen && hasDetail && (
-          <div className="arow-body">
-            {row.body}
-            {row.tip && <p className="arow-tip">{row.tip}</p>}
-            {row.chips && row.chips.length > 0 && (
-              <div className="chip-row">
-                {row.chips.map((c, i) => (
-                  <button key={i} className="evi-chip" onClick={() => props.onSeek(Math.max(0, c.time - 0.3))}>
-                    {c.label} <span className="play-dot">▶</span>
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+          <AnimatePresence initial={false}>
+            <motion.div
+              key="body"
+              className="arow-body"
+              initial={{ height: 0, opacity: 0 }}
+              animate={{ height: "auto", opacity: 1 }}
+              exit={{ height: 0, opacity: 0 }}
+              transition={{ duration: 0.24, ease: "easeOut" }}
+              style={{ overflow: "hidden" }}
+            >
+              {row.body}
+              {row.tip && <p className="arow-tip">{row.tip}</p>}
+              {row.chips && row.chips.length > 0 && (
+                <div className="chip-row">
+                  {row.chips.map((c, i) => (
+                    <button key={i} className="evi-chip" onClick={() => props.onSeek(Math.max(0, c.time - 0.3))}>
+                      {c.label} <span className="play-dot">▶</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
         )}
       </div>
     );

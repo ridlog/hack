@@ -1,35 +1,55 @@
+import { motion } from "framer-motion";
+
 import type { CoachT, GrowthCardT, StrengthCardT } from "../lib/api";
+
+const sectionV = {
+  hidden: { opacity: 0, y: 16 },
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 300, damping: 26 } },
+};
+const cardV = {
+  hidden: { opacity: 0, y: 12 },
+  show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 26 } },
+};
 
 export default function CoachReport(props: { coach: CoachT; onSeek: (t: number) => void }) {
   const { coach } = props;
   return (
-    <div className="coach">
-      <section className="panel">
+    <motion.div
+      className="coach"
+      initial="hidden"
+      animate="show"
+      variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } } }}
+    >
+      <motion.section className="panel" variants={sectionV}>
         <div className="panel-title num">00 · 小结</div>
         <ul className="summary">
           {coach.summary_zh.map((line, i) => (
             <li key={i}>{line}</li>
           ))}
         </ul>
-      </section>
+      </motion.section>
 
-      <section className="panel">
+      <motion.section className="panel" variants={sectionV}>
         <div className="panel-title num">01 · 做得好</div>
         {coach.strengths.length === 0 && <p className="muted">这一段没有特别突出之处，先完整讲顺。</p>}
         {coach.strengths.map((c, i) => (
-          <Strength key={i} card={c} onSeek={props.onSeek} />
+          <motion.div key={i} variants={cardV}>
+            <Strength card={c} onSeek={props.onSeek} />
+          </motion.div>
         ))}
-      </section>
+      </motion.section>
 
-      <section className="panel">
+      <motion.section className="panel" variants={sectionV}>
         <div className="panel-title num">02 · 需要改进</div>
         {coach.growth_areas.length === 0 && <p className="muted">没有检出明显问题。</p>}
         {coach.growth_areas.map((c, i) => (
-          <Growth key={i} card={c} onSeek={props.onSeek} />
+          <motion.div key={i} variants={cardV}>
+            <Growth card={c} onSeek={props.onSeek} />
+          </motion.div>
         ))}
-      </section>
+      </motion.section>
 
-      <section className="panel">
+      <motion.section className="panel" variants={sectionV}>
         <div className="panel-title num">03 · 追问预演</div>
         <p className="muted small">面试官最可能接着问的问题——下次练习就从这里开始：</p>
         <ol className="followups">
@@ -37,8 +57,8 @@ export default function CoachReport(props: { coach: CoachT; onSeek: (t: number) 
             <li key={i}>{q}</li>
           ))}
         </ol>
-      </section>
-    </div>
+      </motion.section>
+    </motion.div>
   );
 }
 

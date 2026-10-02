@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { motion } from "framer-motion";
 
 import { fetchSession } from "../lib/api";
 import type { SessionT } from "../lib/api";
@@ -102,11 +103,16 @@ export default function ReviewView({
       <div className="review-grid">
         <div>
           {session.coach_pending && (
-            <div className="pending-banner">
+            <motion.div
+              className="pending-banner"
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.3, ease: "easeOut" }}
+            >
               <span className="spinner-inline" aria-hidden />
               GLM 深度点评生成中…通常 10–30 秒，完成后自动替换下方规则点评。
               转写、卡壳时间轴与表达分析已就绪，可以先听先看。
-            </div>
+            </motion.div>
           )}
           {wasPending && !session.coach_pending && session.coach.source === "heuristic" && (
             <div className="pending-banner warn">深度点评本次生成失败，已为你保留规则点评。</div>

@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { AnimatePresence, motion } from "framer-motion";
 
 import LoginView from "./components/LoginView";
 import RecordView from "./components/RecordView";
@@ -11,6 +12,30 @@ type View =
   | { name: "processing" }
   | { name: "login" }
   | { name: "review"; session: SessionT };
+
+const STEPS = ["上传音频 · 词级时间戳转写", "检测填充词、停顿与句式", "整理卡壳时间轴与规则点评"];
+
+function ProcessingSteps() {
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setStep((s) => Math.min(s + 1, STEPS.length - 1)), 1600);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <div className="steps">
+      {STEPS.map((label, i) => (
+        <div key={label} className={`step ${i <= step ? "done" : ""}`}>
+          <motion.span
+            className="step-dot"
+            animate={i <= step ? { scale: [0.6, 1.15, 1], backgroundColor: "var(--amber)" } : {}}
+            transition={{ duration: 0.4 }}
+          />
+          {label}
+        </div>
+      ))}
+    </div>
+  );
+}
 
 export default function App() {
   const [view, setView] = useState<View>({ name: "record" });
@@ -65,23 +90,34 @@ export default function App() {
       </header>
 
       <main className="main">
-        {view.name === "login" && <LoginView />}
-        {view.name === "record" && (
-          <RecordView
-            initialQuestion={question}
-            onQuestionChange={setQuestion}
-            onProcessing={() => setView({ name: "processing" })}
-            onReady={onReady}
-          />
-        )}
-        {view.name === "processing" && (
-          <div className="processing">
-            <div className="spinner" />
-            <p>正在转写与分析…</p>
-            <p className="muted">本地语音识别运行中，首次使用需下载识别模型</p>
-          </div>
-        )}
-        {view.name === "review" && <ReviewView session={view.session} onRetake={onRetake} />}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={view.name + (view.name === "review" ? view.session.id : "")}
+            initial={{ opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -10 }}
+            transition={{ duration: 0.22, ease: "easeOut" }}
+          >
+            {view.name === "login" && <LoginView />}
+            {view.name === "record" && (
+              <RecordView
+                initialQuestion={question}
+                onQuestionChange={setQuestion}
+                onProcessing={() => setView({ name: "processing" })}
+                onReady={onReady}
+              />
+            )}
+            {view.name === "processing" && (
+              <div className="processing">
+                <div className="spinner" />
+                <p>正在转写与分析…</p>
+                <ProcessingSteps />
+                <p className="muted small">转写完成后立即展示内容，深度点评稍后自动补上</p>
+              </div>
+            )}
+            {view.name === "review" && <ReviewView session={view.session} onRetake={onRetake} />}
+          </motion.div>
+        </AnimatePresence>
       </main>
     </div>
   );

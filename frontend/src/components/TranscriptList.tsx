@@ -1,3 +1,5 @@
+import { motion } from "framer-motion";
+
 import { buildTokenSegments } from "../lib/highlight";
 import type { MomentT, SentenceT } from "../lib/api";
 
@@ -17,11 +19,16 @@ export default function TranscriptList(props: {
   return (
     <div className="panel transcript">
       <div className="panel-title num">逐句转写 · 点时间回放</div>
-      {props.sentences.map((s) => {
+      {props.sentences.map((s, idx) => {
         const pause = pausesBefore.get(s.index);
         const active = props.currentTime >= s.start - 0.2 && props.currentTime < s.end + 0.2;
         return (
-          <div key={s.index}>
+          <motion.div
+            key={s.index}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: Math.min(0.5, idx * 0.04), duration: 0.3, ease: "easeOut" }}
+          >
             {pause && (
               <button className="pause-chip" onClick={() => props.onSeek(Math.max(0, pause.start - 0.3))}>
                 ⏸ {pause.detail} · 点我听这里卡住了
@@ -43,7 +50,7 @@ export default function TranscriptList(props: {
                 )}
               </p>
             </div>
-          </div>
+          </motion.div>
         );
       })}
       {props.sentences.length === 0 && <p className="muted">没有识别到内容。</p>}
