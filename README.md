@@ -14,6 +14,7 @@
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构：技术栈、数据流、数据模型、设计决策、已知限制 |
 | [docs/API.md](docs/API.md) | API 契约：端点、请求/响应示例、环境变量 |
 | [docs/ROADMAP.md](docs/ROADMAP.md) | P1 任务卡（含验收标准）与 P2 储备 |
+| [docs/DEPLOY.md](docs/DEPLOY.md) | 部署到 elo.aicervending.com：三条路径 + 安全清单 |
 
 ## P0 已实现功能
 

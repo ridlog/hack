@@ -1,0 +1,13 @@
+services:
+  elo:
+    build: .
+    container_name: elo
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8000:8000"   # 只绑本机回环，由反向代理对外
+    env_file:
+      - backend/.env             # 内测账密 / ASSEMBLYAI_API_KEY 等私密配置
+    volumes:
+      - elo-data:/data           # 会话 JSON/音频 + whisper 模型缓存
+volumes:
+  elo-data:

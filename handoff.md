@@ -103,7 +103,9 @@ export ELO_LLM_MODEL=gpt-4o-mini        # 可选
 ### 部署建议
 单机：`uvicorn` + Caddy/nginx 反代 + `ELO_DATA_DIR` 指到持久盘；前端 `npm run build`
 后由 FastAPI 托管，无需独立静态服务。ASR 是 CPU int8，2C4G 可跑但并发≈1——
-P1 多用户时改队列 + SQLite。
+P1 多用户时改队列 + SQLite。完整部署路径（VPS/Cloudflare Tunnel/PaaS）与安全清单
+见 `docs/DEPLOY.md`；内测门禁由 `ELO_BETA_USER`/`ELO_BETA_PASSWORD`/`ELO_SECRET`
+三个环境变量控制（不设即无门禁，白名单见 `app/main.py: BetaGateMiddleware`）。
 
 ## 5. 已知坑（踩过的）
 
