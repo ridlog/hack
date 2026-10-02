@@ -14,6 +14,9 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 from app.analysis.engine import analyze  # noqa: E402
 from app.asr import FasterWhisperASR  # noqa: E402
+from app.config import load_env  # noqa: E402
+
+load_env()
 
 
 def report(name: str, words) -> None:
