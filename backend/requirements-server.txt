@@ -1,0 +1,7 @@
+# 服务器部署精简依赖：ASR 走云端 AssemblyAI，无需本地 faster-whisper/ctranslate2
+fastapi>=0.115
+uvicorn[standard]>=0.32
+python-multipart>=0.0.9
+httpx>=0.27
+numpy>=1.26
+itsdangerous>=2.0
