@@ -38,8 +38,10 @@ class AssemblyAIASR:
         self.api_key = api_key or os.environ.get("ASSEMBLYAI_API_KEY", "")
         if not self.api_key:
             raise AssemblyAIError("ASSEMBLYAI_API_KEY 未设置（或显式传入 api_key）")
-        # speech_model 已弃用单数参数；API 要求复数数组形式
-        self.speech_model = speech_model or os.environ.get("ELO_AAI_MODEL", "universal-2")
+        # speech_model 已弃用单数参数；API 要求复数数组形式。
+        # 默认 universal-3-5-pro：最高精度（实测填充词保留与标点显著优于 universal-2），
+        # 注意它仅覆盖 18 语种，中文/粤语接入时切回 universal-2（ELO_AAI_MODEL）。
+        self.speech_model = speech_model or os.environ.get("ELO_AAI_MODEL", "universal-3-5-pro")
         self.language = language or os.environ.get("ELO_AAI_LANGUAGE", "en")
         self.model_name = f"assemblyai:{self.speech_model}"
         self.poll_interval = poll_interval

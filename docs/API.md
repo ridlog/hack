@@ -92,6 +92,7 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
 | `ELO_ASR_PROVIDER` | `local` | `local`（本地 whisper）或 `assemblyai`（云端 Universal，保留填充词） |
 | `ASSEMBLYAI_API_KEY` | （空） | provider=assemblyai 时必填，新账户有免费额度 |
 | `ELO_AAI_LANGUAGE` | `en` | AssemblyAI 语言码 |
+| `ELO_AAI_MODEL` | `universal-3-5-pro` | 预录制模型（$0.21/小时，18 语种）；中文/粤语切 `universal-2`（$0.15/小时，99 语种）。流式另有 Universal-3.6 Pro Realtime（$0.45/小时），P1 实时模式再评估 |
 | `OPENAI_API_KEY` | （空=规则引擎） | 启用 LLM 教练 |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | 任意 OpenAI 兼容网关 |
 | `ELO_LLM_MODEL` | `gpt-4o-mini` | 模型名 |

@@ -67,7 +67,7 @@ def test_request_body_asks_to_keep_disfluencies(audio_file):
 
     make_client(handler, poll_interval=0.0).transcribe(audio_file)
     assert '"disfluencies":true' in seen["body"].replace(" ", "")
-    assert '"speech_models": ["universal-2"]' in seen["body"].replace(" ", "").replace('"speech_models":["universal-2"]', '"speech_models": ["universal-2"]')
+    assert '"speech_models": ["universal-3-5-pro"]' in seen["body"].replace(" ", "").replace('"speech_models":["universal-3-5-pro"]', '"speech_models": ["universal-3-5-pro"]')
 
 
 def test_speech_model_configurable(audio_file):
