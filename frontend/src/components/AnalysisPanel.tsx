@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { groupByToken, openerChips, pct } from "../lib/analysis";
 import { fmtTime } from "../lib/fmt";
 import type { MomentT, SessionT } from "../lib/api";
+import PitchChart from "./PitchChart";
 import RateChart from "./RateChart";
 import RateGauge from "./RateGauge";
 
@@ -116,6 +117,30 @@ export default function AnalysisPanel(props: {
           <RateGauge wpm={stats.net_wpm} />
           <div className="chart-title">语速变化 · 青色带为舒适区，点击曲线任意位置回放</div>
           <RateChart points={rateSeries} duration={stats.duration_s || 1} currentTime={props.currentTime} onSeek={props.onSeek} />
+        </div>
+      ),
+    },
+    {
+      key: "pitch",
+      label: "语调表现",
+      value:
+        props.session.prosody.monotone === null
+          ? "证据不足"
+          : `${Math.round(props.session.prosody.mean_hz)} Hz · 跨度 ${props.session.prosody.range_st} 半音`,
+      tip:
+        props.session.prosody.monotone === null
+          ? "有效语音太少，暂时无法判断语调。"
+          : props.session.prosody.monotone
+            ? props.session.scenario === "speech"
+              ? "整段语调偏平——演讲里单调是头号敌人。试着在关键句抬高音调、在收尾放低放缓。"
+              : "语调偏平会显得像背稿。重点句稍作强调，疑问处自然上扬。"
+            : props.session.scenario === "speech"
+              ? "语调有起伏，观众跟得上你的情绪节奏——保持。"
+              : "语调自然，有强调有过渡——保持。",
+      body: (
+        <div className="rate-body">
+          <div className="chart-title">音高起伏曲线 · 玫红色线越高音调越高</div>
+          <PitchChart points={props.session.pitch_series} duration={stats.duration_s || 1} />
         </div>
       ),
     },

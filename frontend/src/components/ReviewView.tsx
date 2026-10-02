@@ -77,7 +77,12 @@ export default function ReviewView({
 
       <div className="review-head">
         <div>
-          <div className="review-question">{session.question}</div>
+          <div className="review-question">
+            <span className={`chip ${session.scenario === "speech" ? "chip-rose" : "chip-teal"}`}>
+              {session.scenario === "speech" ? "演讲舞台" : "面试演练"}
+            </span>
+            <span style={{ marginLeft: 10 }}>{session.question}</span>
+          </div>
           <div className="muted small">
             {new Date(session.created_at).toLocaleString("zh-CN")} · 识别引擎 {session.asr_model} ·{" "}
             {session.stats.word_count} 词

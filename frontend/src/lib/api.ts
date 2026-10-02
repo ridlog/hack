@@ -42,6 +42,21 @@ export interface RatePointT {
   wpm: number;
 }
 
+export type ScenarioT = "interview" | "speech";
+
+export interface PitchPointT {
+  t: number;
+  hz: number;
+}
+
+export interface ProsodyT {
+  mean_hz: number;
+  std_st: number;
+  range_st: number;
+  voiced_ratio: number;
+  monotone: boolean | null;
+}
+
 export interface StrengthCardT {
   quote_en: string | null;
   quote_time: number | null;
@@ -68,12 +83,15 @@ export interface SessionT {
   id: string;
   created_at: string;
   question: string;
+  scenario: ScenarioT;
   duration_s: number;
   audio_url: string;
   sentences: SentenceT[];
   moments: MomentT[];
   stats: StatsT;
   rate_series: RatePointT[];
+  prosody: ProsodyT;
+  pitch_series: PitchPointT[];
   coach: CoachT;
   coach_pending: boolean;
   asr_model: string;
@@ -82,11 +100,13 @@ export interface SessionT {
 export async function submitAudio(
   blob: Blob,
   question: string,
+  scenario: ScenarioT,
   signal?: AbortSignal,
 ): Promise<SessionT> {
   const form = new FormData();
   form.append("audio", blob, "recording.wav");
   form.append("question", question);
+  form.append("scenario", scenario);
   const resp = await fetch("/api/sessions", { method: "POST", body: form, signal });
   if (!resp.ok) throw new Error(`上传失败 (${resp.status})`);
   return resp.json();

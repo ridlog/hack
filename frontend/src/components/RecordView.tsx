@@ -3,7 +3,7 @@ import { motion } from "framer-motion";
 
 import { blobToWavBlob } from "../lib/audio";
 import { submitAudio } from "../lib/api";
-import type { SessionT } from "../lib/api";
+import type { ScenarioT, SessionT } from "../lib/api";
 
 const BARS = 24;
 
@@ -14,6 +14,7 @@ export default function RecordView(props: {
   onReady: (session: SessionT) => void;
 }) {
   const [question, setQuestion] = useState(props.initialQuestion ?? "Please introduce yourself briefly.");
+  const [scenario, setScenario] = useState<ScenarioT>("interview");
   const updateQuestion = (q: string) => {
     setQuestion(q);
     props.onQuestionChange?.(q);
@@ -100,7 +101,7 @@ export default function RecordView(props: {
     setBusy(true);
     props.onProcessing();
     try {
-      const session = await submitAudio(wav, question.trim() || "Please introduce yourself briefly.");
+      const session = await submitAudio(wav, question.trim() || "Please introduce yourself briefly.", scenario);
       props.onReady(session);
     } catch (e) {
       setError(e instanceof Error ? e.message : "分析失败，请重试。");
@@ -132,6 +133,30 @@ export default function RecordView(props: {
         <p className="muted">
           录下你的英文回答，elo 会标出填充词、停顿与重复，并给出可以立刻替换的说法。
         </p>
+
+        <label className="field-label">这次练什么场景</label>
+        <div className="scenario-toggle" role="radiogroup" aria-label="练习场景">
+          {(
+            [
+              { id: "interview", title: "面试演练", desc: "答其所问 · STAR · 简洁" },
+              { id: "speech", title: "演讲舞台", desc: "钩子 · 排比 · 修辞停顿" },
+            ] as const
+          ).map((s) => (
+            <motion.button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={scenario === s.id}
+              className={`scenario-chip ${scenario === s.id ? "active" : ""}`}
+              onClick={() => setScenario(s.id)}
+              disabled={recording || busy}
+              whileTap={{ scale: 0.96 }}
+            >
+              <span className="scenario-title">{s.title}</span>
+              <span className="scenario-desc">{s.desc}</span>
+            </motion.button>
+          ))}
+        </div>
 
         <label className="field-label">这道题在问什么</label>
         <input
