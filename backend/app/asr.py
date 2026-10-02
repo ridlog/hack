@@ -101,6 +101,12 @@ class FasterWhisperASR:
 
 
 def get_asr():
+    """Provider 路由：ELO_FAKE_ASR > ELO_ASR_PROVIDER(local|assemblyai) > 本地 whisper。"""
     if os.environ.get("ELO_FAKE_ASR") == "1":
         return FakeASR()
+    provider = os.environ.get("ELO_ASR_PROVIDER", "local")
+    if provider == "assemblyai":
+        from app.asr_assemblyai import AssemblyAIASR
+
+        return AssemblyAIASR()
     return FasterWhisperASR()
