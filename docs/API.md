@@ -83,9 +83,14 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
 
 | 变量 | 默认 | 说明 |
 |---|---|---|
+| `ELO_ASR_PROVIDER` | `local` | `local`（本地 whisper）或 `assemblyai`（云端 Universal，保留填充词） |
+| `ASSEMBLYAI_API_KEY` | （空） | provider=assemblyai 时必填，新账户有免费额度 |
+| `ELO_AAI_LANGUAGE` | `en` | AssemblyAI 语言码 |
 | `OPENAI_API_KEY` | （空=规则引擎） | 启用 LLM 教练 |
 | `OPENAI_BASE_URL` | `https://api.openai.com/v1` | 任意 OpenAI 兼容网关 |
 | `ELO_LLM_MODEL` | `gpt-4o-mini` | 模型名 |
-| `ELO_ASR_MODEL` | `base.en` | whisper 模型（`small.en`/`tiny.en`…） |
-| `ELO_FAKE_ASR` | （关闭） | `=1` 时跳过 ASR，返回固定转写（离线演示/CI） |
+| `ELO_ASR_MODEL` | `base.en` | 本地 whisper 模型（`small.en`/`large-v3-turbo`…） |
+| `ELO_FAKE_ASR` | （关闭） | `=1` 时优先级最高，返回固定转写（离线演示/CI） |
 | `ELO_DATA_DIR` | `backend/data` | 会话存储目录 |
+
+> 填充词检出对比：`ASSEMBLYAI_API_KEY=xxx .venv/bin/python scripts/compare_fillers.py /tmp/elo_demo.wav`

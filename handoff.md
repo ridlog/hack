@@ -41,6 +41,8 @@ cd frontend && npm test                          # 14 passed
 ```bash
 zsh backend/scripts/make_fixture.sh                       # say 生成含填充词的音频
 cd backend && .venv/bin/python scripts/smoke_real_asr.py /tmp/elo_demo.wav
+# 填充词检出对比（本地 vs 云端）：
+ASSEMBLYAI_API_KEY=xxx .venv/bin/python scripts/compare_fillers.py /tmp/elo_demo.wav
 # 或完全离线：ELO_FAKE_ASR=1 起服务，返回固定转写
 ```
 
@@ -79,7 +81,23 @@ export ELO_LLM_MODEL=gpt-4o-mini        # 可选
 3. `engine.py analyze()` 接入（记得排进 moments 列表，归属句子自动处理）
 4. 需要展示就加进 `frontend/src/components/AnalysisPanel.tsx` 的行模型 + `lib/api.ts` 类型
 
-### 换 ASR / 提升准确率
+### 换 / 加 ASR provider（契约只有一个函数）
+
+所有 provider 实现 `transcribe(path) -> list[Word]`（Word：text/start秒/end秒）。
+内置三种：`FakeASR`（离线）、`FasterWhisperASR`（本地默认）、`AssemblyAIASR`
+（云端，`disfluencies=keep` 保留 um/uh——本地 whisper 会吞填充词，云端补召回）。
+
+接入新 provider 三步：
+1. 仿 `app/asr_assemblyai.py` 写一个类（实现 transcribe + `model_name` 属性）
+2. 在 `app/asr.py: get_asr()` 的 provider 路由里注册一个 `ELO_ASR_PROVIDER` 分支
+3. `tests/` 用 `httpx.MockTransport` 写流程测试（参考 `test_asr_assemblyai.py`）
+
+选型结论（2026-10 调研）：英文填充词召回首选 AssemblyAI Universal；本地免费升级
+`ELO_ASR_MODEL=small.en|large-v3-turbo`；中文/粤语方向看 FunASR（Paraformer/SenseVoice，
+词表自带语气字，阿里云有 `disfluency` 参数但要**显式关闭过滤**才保留"嗯/呃"）。
+对比工具：`scripts/compare_fillers.py`。
+
+### 换 ASR / 提升准确率（本地）
 `ELO_ASR_MODEL=small.en`（更准更慢）；接口契约只有一条：`transcribe(path) -> list[Word]`。
 
 ### 部署建议

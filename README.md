@@ -47,10 +47,12 @@ cd frontend && npm run build
 
 | 变量 | 说明 |
 |---|---|
+| `ELO_ASR_PROVIDER` | `local`（默认，本地 whisper）或 `assemblyai`（云端 Universal，保留填充词，召回更高） |
+| `ASSEMBLYAI_API_KEY` | provider=assemblyai 时必填；新账户有免费额度 |
 | `OPENAI_API_KEY` | 设置后启用 LLM 深度点评（OpenAI 兼容接口） |
 | `OPENAI_BASE_URL` | 自定义接入点（默认 `https://api.openai.com/v1`） |
 | `ELO_LLM_MODEL` | 模型名（默认 `gpt-4o-mini`） |
-| `ELO_ASR_MODEL` | whisper 模型（默认 `base.en`，可选 `small.en` 提升准确率） |
+| `ELO_ASR_MODEL` | 本地 whisper 模型（默认 `base.en`，可选 `small.en` 提升填充词保留） |
 | `ELO_FAKE_ASR=1` | 离线演示模式，跳过语音识别 |
 | `ELO_DATA_DIR` | 会话数据目录（默认 `backend/data`） |
 
