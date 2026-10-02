@@ -15,6 +15,7 @@ from fastapi.staticfiles import StaticFiles
 
 from app.analysis.engine import analyze
 from app.asr import get_asr
+from app.config import load_env
 from app.llm import HeuristicCoach, build_coach
 from app.schemas import SessionOut
 from app.store import SessionStore
@@ -26,6 +27,7 @@ _FRONTEND_DIST = os.path.abspath(
 
 
 def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
+    load_env()  # backend/.env（若有）：本机私密配置，shell 已有变量优先
     store = SessionStore(os.path.abspath(data_dir or os.environ.get("ELO_DATA_DIR") or _DEFAULT_DATA))
     asr = asr or get_asr()
     coach = coach or build_coach()
