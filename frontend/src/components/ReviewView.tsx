@@ -1,6 +1,8 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
+import { fetchSession } from "../lib/api";
 import type { SessionT } from "../lib/api";
+import { pollUntil } from "../lib/poll";
 import { fmtTime } from "../lib/fmt";
 import AnalysisPanel from "./AnalysisPanel";
 import CoachReport from "./CoachReport";
@@ -9,15 +11,40 @@ import TimelineRibbon from "./TimelineRibbon";
 import TranscriptList from "./TranscriptList";
 
 export default function ReviewView({
-  session,
+  session: initial,
   onRetake,
 }: {
   session: SessionT;
   onRetake: (question: string) => void;
 }) {
+  const [session, setSession] = useState(initial);
+  const [wasPending, setWasPending] = useState(initial.coach_pending);
   const audioRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [time, setTime] = useState(0);
+
+  // 深度点评后台生成中：轮询替换（转写/时间轴/统计已即时可见）
+  useEffect(() => {
+    if (!session.coach_pending) return;
+    let cancelled = false;
+    void pollUntil(
+      () => fetchSession(initial.id),
+      (s) => !s.coach_pending,
+      {
+        intervalMs: 2500,
+        maxTries: 40,
+        isCancelled: () => cancelled,
+      },
+    ).then((s) => {
+      if (s && !cancelled) {
+        setSession(s);
+        setWasPending(true);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [session.coach_pending, initial.id]);
 
   const seek = (t: number) => {
     const el = audioRef.current;
@@ -73,7 +100,19 @@ export default function ReviewView({
       </section>
 
       <div className="review-grid">
-        <CoachReport coach={session.coach} onSeek={seek} />
+        <div>
+          {session.coach_pending && (
+            <div className="pending-banner">
+              <span className="spinner-inline" aria-hidden />
+              GLM 深度点评生成中…通常 10–30 秒，完成后自动替换下方规则点评。
+              转写、卡壳时间轴与表达分析已就绪，可以先听先看。
+            </div>
+          )}
+          {wasPending && !session.coach_pending && session.coach.source === "heuristic" && (
+            <div className="pending-banner warn">深度点评本次生成失败，已为你保留规则点评。</div>
+          )}
+          <CoachReport coach={session.coach} onSeek={seek} />
+        </div>
         <div className="right-col">
           <AnalysisPanel session={session} currentTime={time} onSeek={seek} />
           <TranscriptList

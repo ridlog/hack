@@ -75,6 +75,7 @@ export interface SessionT {
   stats: StatsT;
   rate_series: RatePointT[];
   coach: CoachT;
+  coach_pending: boolean;
   asr_model: string;
 }
 

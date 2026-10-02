@@ -251,3 +251,17 @@ blockquote {
 }
 .login-btn:disabled { opacity: 0.45; cursor: default; }
 .login-btn:not(:disabled):hover { transform: translateY(-1px); }
+
+/* 深度点评生成中横幅 */
+.pending-banner {
+  display: flex; align-items: center; gap: 10px;
+  background: rgba(242, 181, 68, 0.08); border: 1px solid rgba(242, 181, 68, 0.35);
+  color: var(--text); border-radius: 10px; padding: 11px 14px;
+  font-size: 13px; margin-bottom: 12px; line-height: 1.5;
+}
+.pending-banner.warn { background: rgba(242, 112, 138, 0.08); border-color: rgba(242, 112, 138, 0.35); }
+.spinner-inline {
+  width: 14px; height: 14px; flex-shrink: 0; border-radius: 50%;
+  border: 2px solid var(--border); border-top-color: var(--amber);
+  animation: spin 0.9s linear infinite;
+}

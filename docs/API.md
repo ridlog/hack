@@ -47,6 +47,7 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
     "repeat_count": 0, "top_crutch": { "like": 1 }, "top_openers": { "and": 3 }
   },
   "rate_series": [{ "t": 0.0, "wpm": 157.5 }, { "t": 2.0, "wpm": 150.0 }],
+  "coach_pending": false,
   "coach": {
     "source": "heuristic",
     "summary_zh": ["时长 17 秒，共 42 词，净语速 149 词/分钟。"],
@@ -66,6 +67,11 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
 
 ### `GET /api/sessions/{id}` — 会话详情
 返回完整 `SessionOut`。404 = 会话不存在。
+
+**两阶段点评**：配置了 `OPENAI_API_KEY` 时，`POST /api/sessions` 在转写+规则分析完成
+后立即返回（`coach_pending: true`，`coach` 为规则引擎结果）；GLM 深度点评后台生成
+（约 10–30 秒），完成后同一会话的 `coach` 被替换且 `coach_pending: false`。前端轮询
+`GET /api/sessions/{id}` 即可。LLM 失败时保留规则点评并不报错。
 
 ### `GET /api/sessions/{id}/audio` — 会话原始录音
 返回 `audio/wav`。404 = 音频不存在。
