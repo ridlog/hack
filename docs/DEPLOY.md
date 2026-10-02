@@ -1,6 +1,10 @@
 # 部署指南 · elo.aicervending.com
 
-> 目标：把 elo 部署到 `elo.aicervending.com`，带内测门禁。三条路径按你手头的基础设施选一。
+> **当前线上状态（2026-10-03）**：已部署并通过全链路验证。实际采用**路径 D（VPS 上自托管 Zeabur/k3s）**：
+> venv 装依赖 + hostPath Pod + Service/Ingress，Zeabur 网关自动签发 Let's Encrypt 证书。
+> 实测占用 63Mi 内存 / 127M 磁盘。清单见 [deploy/k8s.yaml](../deploy/k8s.yaml)（含完整步骤注释）。
+
+## 目标：把 elo 部署到 `elo.aicervending.com`，带内测门禁。
 
 ## 通用准备（任何路径都要做）
 

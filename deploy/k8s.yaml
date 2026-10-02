@@ -1,0 +1,90 @@
+# elo 生产部署清单（已在 elo.aicervending.com 验证生效，2026-10-03）
+#
+# 架构：VPS（Ubuntu 22.04, 2C/3.6G）自托管 Zeabur（k3s），
+#   Zeabur 网关占 80/443 终结 TLS（Let's Encrypt 自动签发）→ 按 Host 路由到 k8s Service。
+# 应用本体：hostPath 挂载 /opt/elo（服务器上的 venv + 代码 + 前端 dist），Pod 仅提供运行时。
+# 实测占用：63Mi 内存 / 127M 磁盘。
+#
+# 服务器准备（一次性）：
+#   sudo mkdir -p /opt/elo && sudo chown ubuntu:ubuntu /opt/elo
+#   # Mac 上: rsync -az backend/app backend/requirements-server.txt user@server:/opt/elo/backend/
+#   #         rsync -az frontend/dist user@server:/opt/elo/frontend/
+#   #         rsync -az docs README.md handoff.md user@server:/opt/elo/
+#   cd /opt/elo/backend && python3 -m venv .venv && .venv/bin/pip install -r requirements-server.txt
+#   # 写 /opt/elo/backend/.env（chmod 600：ASSEMBLYAI_API_KEY / OPENAI_* / ELO_BETA_* / ELO_SECRET）
+#   sudo k3s kubectl apply -f k8s.yaml
+# 更新发布：
+#   # Mac: rsync 同步 app/ 与 dist/ → ssh 服务器
+#   sudo k3s kubectl -n elo rollout restart deploy/elo
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: elo
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: elo
+  namespace: elo
+  labels: {app: elo}
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: elo}
+  template:
+    metadata:
+      labels: {app: elo}
+    spec:
+      containers:
+      - name: elo
+        # 锁定与服务器 venv 相同的 3.12.3：ABI 兼容 venv 里的编译扩展
+        image: python:3.12.3-slim
+        # venv 的启动器软链指向宿主 /usr/bin/python3（镜像内不存在），
+        # 必须用镜像解释器 + PYTHONPATH 指向 venv site-packages
+        command: ["python3","-m","uvicorn","app.main:create_app","--factory","--host","0.0.0.0","--port","8000","--app-dir","/opt/elo/backend"]
+        workingDir: /opt/elo/backend
+        env:
+        - name: ELO_DATA_DIR
+          value: /opt/elo/backend/data
+        - name: PYTHONPATH
+          value: /opt/elo/backend/.venv/lib/python3.12/site-packages
+        resources:
+          requests: {cpu: 100m, memory: 64Mi}
+          limits: {cpu: "1", memory: 384Mi}
+        volumeMounts:
+        - {name: code, mountPath: /opt/elo/backend}
+        - {name: frontend, mountPath: /opt/elo/frontend}
+      volumes:
+      - name: code
+        hostPath: {path: /opt/elo/backend, type: Directory}
+      - name: frontend
+        hostPath: {path: /opt/elo/frontend, type: Directory}
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: elo
+  namespace: elo
+spec:
+  selector: {app: elo}
+  ports:
+  - port: 80
+    targetPort: 8000
+---
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: elo
+  namespace: elo
+  labels: {app: elo}
+spec:
+  rules:
+  - host: elo.aicervending.com
+    http:
+      paths:
+      - backend:
+          service:
+            name: elo
+            port: {number: 80}
+        path: /
+        pathType: Prefix
