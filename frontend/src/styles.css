@@ -240,3 +240,14 @@ blockquote {
 .chart-title { font-size: 12px; color: var(--muted); text-align: center; margin: 6px 0 10px; }
 .rate-chart { width: 100%; display: block; cursor: crosshair; }
 .chart-label { font-size: 10px; fill: var(--muted); }
+
+/* 登录页 */
+.login-card { max-width: 380px; text-align: left; }
+.login-card h1 { text-align: center; }
+.login-card > p { text-align: center; margin-bottom: 22px; }
+.login-btn {
+  width: 100%; margin-top: 20px; padding: 13px; border: none; border-radius: 10px;
+  background: var(--amber); color: #10130a; font-size: 15px; font-weight: 700; cursor: pointer;
+}
+.login-btn:disabled { opacity: 0.45; cursor: default; }
+.login-btn:not(:disabled):hover { transform: translateY(-1px); }

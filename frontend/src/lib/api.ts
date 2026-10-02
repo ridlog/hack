@@ -96,3 +96,23 @@ export async function fetchSession(id: string, signal?: AbortSignal): Promise<Se
   if (!resp.ok) throw new Error(`加载失败 (${resp.status})`);
   return resp.json();
 }
+
+export interface AuthState {
+  beta_required: boolean;
+  authed: boolean;
+}
+
+export async function authMe(signal?: AbortSignal): Promise<AuthState> {
+  const resp = await fetch("/api/auth/me", { signal });
+  if (!resp.ok) throw new Error(`状态检查失败 (${resp.status})`);
+  return resp.json();
+}
+
+export async function login(username: string, password: string): Promise<void> {
+  const resp = await fetch("/api/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ username, password }),
+  });
+  if (!resp.ok) throw new Error(resp.status === 401 ? "账号或密码错误" : `登录失败 (${resp.status})`);
+}

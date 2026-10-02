@@ -1,13 +1,15 @@
 import { useEffect, useState } from "react";
 
+import LoginView from "./components/LoginView";
 import RecordView from "./components/RecordView";
 import ReviewView from "./components/ReviewView";
-import { fetchSession } from "./lib/api";
+import { authMe, fetchSession } from "./lib/api";
 import type { SessionT } from "./lib/api";
 
 type View =
   | { name: "record" }
   | { name: "processing" }
+  | { name: "login" }
   | { name: "review"; session: SessionT };
 
 export default function App() {
@@ -15,6 +17,11 @@ export default function App() {
   const [question, setQuestion] = useState("Please introduce yourself briefly.");
 
   useEffect(() => {
+    authMe()
+      .then((state) => {
+        if (state.beta_required && !state.authed) setView({ name: "login" });
+      })
+      .catch(() => {});
     const id = new URLSearchParams(window.location.search).get("s");
     if (!id) return;
     fetchSession(id)
@@ -58,6 +65,7 @@ export default function App() {
       </header>
 
       <main className="main">
+        {view.name === "login" && <LoginView />}
         {view.name === "record" && (
           <RecordView
             initialQuestion={question}
