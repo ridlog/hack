@@ -7,11 +7,16 @@ from __future__ import annotations
 
 import datetime
 import os
+import secrets
 import uuid
 
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from starlette.middleware.base import BaseHTTPMiddleware
+from starlette.middleware.sessions import SessionMiddleware
+from starlette.responses import JSONResponse
 
 from app.analysis.engine import analyze
 from app.asr import get_asr
@@ -26,14 +31,66 @@ _FRONTEND_DIST = os.path.abspath(
 )
 
 
+class LoginIn(BaseModel):
+    username: str
+    password: str
+
+
+class BetaGateMiddleware(BaseHTTPMiddleware):
+    """内测门禁：设置 ELO_BETA_USER/PASSWORD 后生效。
+
+    策略：页面（SPA）始终放行，由前端在收到 401 时展示登录页；
+    /api/* 除白名单（health/login/auth/me）外一律要求已登录。
+    """
+
+    OPEN_PATHS = ("/api/health", "/api/login", "/api/auth/me")
+
+    async def dispatch(self, request, call_next):
+        path = request.url.path
+        if path in self.OPEN_PATHS or request.session.get("beta") == "ok":
+            return await call_next(request)
+        if path.startswith("/api/"):
+            return JSONResponse({"detail": "需要内测账号登录"}, status_code=401)
+        return await call_next(request)
+
+
 def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     load_env()  # backend/.env（若有）：本机私密配置，shell 已有变量优先
     store = SessionStore(os.path.abspath(data_dir or os.environ.get("ELO_DATA_DIR") or _DEFAULT_DATA))
     asr = asr or get_asr()
     coach = coach or build_coach()
     heuristic = HeuristicCoach()
+    beta_user = os.environ.get("ELO_BETA_USER", "")
+    beta_password = os.environ.get("ELO_BETA_PASSWORD", "")
+    beta_enabled = bool(beta_user and beta_password)
 
     app = FastAPI(title="elo · 面试表达教练", docs_url="/api/docs")
+    # 顺序很重要：starlette add_middleware 是前插，后加的在外层。
+    # Session 必须在 BetaGate 外层先解析 cookie，BetaGate 才能读到 session。
+    if beta_enabled:
+        app.add_middleware(BetaGateMiddleware)
+    app.add_middleware(SessionMiddleware, secret_key=os.environ.get("ELO_SECRET") or secrets.token_hex(32))
+
+    @app.post("/api/login")
+    def login(body: LoginIn, request: Request):
+        if not beta_enabled:
+            return {"ok": True}
+        if body.username == beta_user and body.password == beta_password:
+            request.session["beta"] = "ok"
+            return {"ok": True}
+        raise HTTPException(status_code=401, detail="账号或密码错误")
+
+    @app.post("/api/logout")
+    async def logout(request: Request):
+        request.session.clear()
+        return {"ok": True}
+
+    @app.get("/api/auth/me")
+    def me(request: Request):
+        return {
+            "beta_required": beta_enabled,
+            "authed": (not beta_enabled) or request.session.get("beta") == "ok",
+        }
 
     @app.get("/api/health")
     def health():
@@ -102,6 +159,22 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         return FileResponse(path, media_type="audio/wav")
 
     if os.path.isdir(_FRONTEND_DIST):
-        app.mount("/", StaticFiles(directory=_FRONTEND_DIST, html=True), name="static")
+        assets_dir = os.path.join(_FRONTEND_DIST, "assets")
+        if os.path.isdir(assets_dir):
+            app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+        @app.get("/{full_path:path}", include_in_schema=False)
+        def spa(full_path: str):
+            if full_path.startswith("api/"):
+                raise HTTPException(status_code=404, detail="not found")
+            candidate = os.path.join(_FRONTEND_DIST, full_path)
+            if full_path and os.path.isfile(candidate):
+                return FileResponse(candidate)
+            # 入口 HTML 禁缓存：带 hash 的 assets 长缓存，index.html 必须每次回源，
+            # 否则发新版后浏览器拿旧 bundle（已在本地真实踩坑）。
+            return FileResponse(
+                os.path.join(_FRONTEND_DIST, "index.html"),
+                headers={"Cache-Control": "no-cache"},
+            )
 
     return app

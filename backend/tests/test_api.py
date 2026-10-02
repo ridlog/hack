@@ -90,3 +90,22 @@ def test_404_unknown_session(client):
 
 def test_health(client):
     assert client.get("/api/health").status_code == 200
+
+
+@pytest.mark.skipif(
+    not __import__("os").path.isdir(
+        __import__("os").path.abspath(
+            __import__("os").path.join(
+                __import__("os").path.dirname(__import__("app").__file__),
+                "..", "..", "frontend", "dist",
+            )
+        )
+    ),
+    reason="前端未构建（dist 不存在）",
+)
+def test_index_html_no_cache(client):
+    """SPA 入口必须 no-cache，否则发新版后用户会卡在旧 bundle（真实踩过的坑）。"""
+    r = client.get("/")
+    assert r.status_code == 200
+    assert "no-cache" in r.headers.get("cache-control", "").lower()
+    assert 'id="root"' in r.text
