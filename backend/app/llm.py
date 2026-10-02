@@ -41,6 +41,8 @@ def _quote_sentence(sentences: list[Sentence], moment: Moment) -> str:
 class HeuristicCoach:
     """无 LLM 时的兜底教练：每条建议必须引用转写原句（quote → why → fix）。"""
 
+    slow = False  # 同步完成，无需后台生成
+
     def coach(self, question: str, sentences: list[Sentence], stats: Stats,
               moments: list[Moment] | None = None) -> CoachReport:
         moments = moments or []
@@ -193,6 +195,7 @@ _SYSTEM_PROMPT = """你是一位面向中文母语者的英文面试表达教练
 class LLMCoach:
     """OpenAI 兼容 chat completions 客户端。任何失败抛 LLMError，由上层兜底。"""
 
+    slow = True  # 生成耗时，由调用方决定是否转后台异步
     def __init__(self, api_key: str | None = None, base_url: str | None = None,
                  model: str | None = None, transport: httpx.BaseTransport | None = None,
                  timeout: float = 60.0):

@@ -88,4 +88,5 @@ class SessionOut(BaseModel):
     stats: Stats
     rate_series: list[RatePoint]
     coach: CoachReport
+    coach_pending: bool = False  # True = 深度点评后台生成中，当前为规则点评
     asr_model: str

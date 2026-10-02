@@ -8,6 +8,7 @@ from __future__ import annotations
 import datetime
 import os
 import secrets
+import threading
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -109,20 +110,51 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
 
         words = asr.transcribe(audio_path)
         result = analyze(words)
-        try:
-            report = coach.coach(
-                question=question,
-                sentences=result.sentences,
-                stats=result.stats,
-                moments=result.moments,
-            )
-        except Exception:
+
+        # 两阶段返回：LLM（slow）绝不在请求路径上调用——先返回规则点评让用户
+        # 立即看到转写与卡壳分析，深度点评后台生成后替换。
+        if getattr(coach, "slow", False):
             report = heuristic.coach(
                 question=question,
                 sentences=result.sentences,
                 stats=result.stats,
                 moments=result.moments,
             )
+            pending = True
+
+            def _finish_deep_coach():
+                try:
+                    final = coach.coach(
+                        question=question,
+                        sentences=result.sentences,
+                        stats=result.stats,
+                        moments=result.moments,
+                    )
+                except Exception:
+                    final = report  # LLM 失败保留规则点评兜底
+                data = store.get(sid)
+                if data is not None:
+                    data["coach"] = final.model_dump(mode="json")
+                    data["coach_pending"] = False
+                    store.save(data, audio_bytes)
+
+            threading.Thread(target=_finish_deep_coach, daemon=True).start()
+        else:
+            try:
+                report = coach.coach(
+                    question=question,
+                    sentences=result.sentences,
+                    stats=result.stats,
+                    moments=result.moments,
+                )
+            except Exception:
+                report = heuristic.coach(
+                    question=question,
+                    sentences=result.sentences,
+                    stats=result.stats,
+                    moments=result.moments,
+                )
+            pending = False
 
         session = SessionOut(
             id=sid,
@@ -135,6 +167,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
             stats=result.stats,
             rate_series=result.rate_series,
             coach=report,
+            coach_pending=pending,
             asr_model=asr.model_name,
         )
         store.save(session.model_dump(mode="json"), audio_bytes)

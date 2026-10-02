@@ -19,8 +19,12 @@ class SessionStore:
 
     def save(self, session: dict, audio_bytes: bytes) -> None:
         sid = session["id"]
-        with open(self._json_path(sid), "w", encoding="utf-8") as f:
+        # 先写临时文件再原子替换，避免后台线程更新 coach 时读到半截 JSON
+        json_path = self._json_path(sid)
+        tmp_path = json_path + ".tmp"
+        with open(tmp_path, "w", encoding="utf-8") as f:
             json.dump(session, f, ensure_ascii=False)
+        os.replace(tmp_path, json_path)
         with open(self._audio_path(sid), "wb") as f:
             f.write(audio_bytes)
 
