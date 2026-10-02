@@ -57,6 +57,19 @@ def test_heuristic_coach_followups_for_intro(w):
     assert all(q.strip() for q in coach.follow_ups)
 
 
+def test_heuristic_coach_speech_followups_differ(w):
+    res = analyze(build_transcript(w))
+    interview = HeuristicCoach().coach(
+        question="Please introduce yourself.", sentences=res.sentences, stats=res.stats, moments=res.moments
+    )
+    speech = HeuristicCoach().coach(
+        question="Please introduce yourself.", sentences=res.sentences, stats=res.stats,
+        moments=res.moments, scenario="speech",
+    )
+    assert speech.follow_ups != interview.follow_ups
+    assert all(q.strip() for q in speech.follow_ups)
+
+
 def test_heuristic_coach_summary_is_chinese(w):
     res = analyze(build_transcript(w))
     coach = HeuristicCoach().coach(

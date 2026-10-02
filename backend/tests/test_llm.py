@@ -61,3 +61,16 @@ def test_llm_error_on_http_error():
         make_client(lambda req: httpx.Response(500)).coach(
             question="q", sentences=[], stats=None, moments=[]
         )
+
+
+def test_llm_prompt_carries_scenario():
+    captured = {}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        captured["body"] = json.loads(req.read().decode())
+        return _resp(VALID)
+
+    make_client(handler).coach(question="q", sentences=[], stats=None, moments=[], scenario="speech")
+    user_content = captured["body"]["messages"][1]["content"]
+    assert '"scenario": "speech"' in user_content
+    assert "hook" in captured["body"]["messages"][0]["content"].lower()

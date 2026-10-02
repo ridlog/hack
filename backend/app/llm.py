@@ -24,11 +24,16 @@ _GENERIC_FOLLOWUPS = [
     "What was your personal contribution in that situation?",
     "What would you do differently if you did it again?",
 ]
+_SPEECH_FOLLOWUPS = [
+    "What is the one takeaway you want the audience to remember?",
+    "How would you open the talk differently to hook the audience?",
+    "Where do you think the audience might have drifted — and why?",
+]
 
 
 class CoachClient(Protocol):
     def coach(self, question: str, sentences: list[Sentence], stats: Stats | None,
-              moments: list[Moment] | None) -> CoachReport: ...
+              moments: list[Moment] | None, scenario: str = "interview") -> CoachReport: ...
 
 
 def _quote_sentence(sentences: list[Sentence], moment: Moment) -> str:
@@ -44,14 +49,14 @@ class HeuristicCoach:
     slow = False  # 同步完成，无需后台生成
 
     def coach(self, question: str, sentences: list[Sentence], stats: Stats,
-              moments: list[Moment] | None = None) -> CoachReport:
+              moments: list[Moment] | None = None, scenario: str = "interview") -> CoachReport:
         moments = moments or []
         return CoachReport(
             source="heuristic",
             summary_zh=self._summary(stats),
             strengths=self._strengths(sentences, stats),
             growth_areas=self._growth(sentences, moments),
-            follow_ups=self._followups(question),
+            follow_ups=self._followups(question, scenario),
         )
 
     def _strengths(self, sentences: list[Sentence], stats: Stats) -> list[StrengthCard]:
@@ -168,7 +173,9 @@ class HeuristicCoach:
             lines.append(f"检测到 {stats.repeat_count} 处同词连用。")
         return lines
 
-    def _followups(self, question: str) -> list[str]:
+    def _followups(self, question: str, scenario: str = "interview") -> list[str]:
+        if scenario == "speech":
+            return list(_SPEECH_FOLLOWUPS)
         return list(_INTRO_FOLLOWUPS if _INTRO_HINT.search(question or "") else _GENERIC_FOLLOWUPS)
 
 
@@ -176,20 +183,30 @@ class LLMError(Exception):
     pass
 
 
-_SYSTEM_PROMPT = """你是一位面向中文母语者的英文面试表达教练。你会收到一段面试回答的逐句转写与统计数据。
+_SYSTEM_PROMPT_BASE = """你是一位面向中文母语者的英文表达教练。你会收到一段演讲/回答的逐句转写与统计数据。
 请分析并只输出一个 JSON 对象，结构如下：
 {
   "summary_zh": ["…中文总结要点，2-3 条…"],
   "strengths": [{"quote_en": "逐字引用的原句", "quote_time": 该句开始秒数, "why_zh": "中文说明为什么好"}],
   "growth_areas": [{"quote_en": "逐字引用的原句", "quote_time": 秒, "why_zh": "中文说明问题",
-                    "fix_en": "更地道的英文面试表达", "fix_zh": "中文解释这个改法"}],
-  "follow_ups": ["面试官最可能追问的 3 个英文问题"]
+                    "fix_en": "更地道的英文表达", "fix_zh": "中文解释这个改法"}],
+  "follow_ups": ["3 个英文问题"]
 }
 硬性要求：
 1. quote_en 必须逐字来自给出的转写原文，禁止编造；
-2. why_zh / fix_zh / summary_zh 用简体中文；fix_en 用自然的面试英语；
-3. 优先指出影响最大的问题（结构缺失、含糊表达、弱结尾、句式单一），最多 4 条 growth_areas；
-4. 只输出 JSON，不要多余文字。"""
+2. why_zh / fix_zh / summary_zh 用简体中文；fix_en 用自然的英文；
+3. 优先指出影响最大的问题，最多 4 条 growth_areas；
+4. 只输出 JSON，不要多余文字。
+"""
+
+_RUBRICS = {
+    "interview": "\n本场景是【求职面试】：回答应紧扣问题、简洁有结构（如 STAR）。句式重复与弱化词（like/you know）是明确的减分项。\n",
+    "speech": "\n本场景是【公众演讲】：按 开场钩子(hook) → 主体 → 收尾(call-to-action) 评估结构。注意：句首重复可能是排比修辞(anaphora)、关键论点后的停顿是修辞技巧——这些默认是加分项，只有明显失控才提醒。重点批评：语气单调(monotone)、开场无力、结尾没有行动号召。follow_ups 给观众可能提的问题。\n",
+}
+
+
+def _system_prompt(scenario: str) -> str:
+    return _SYSTEM_PROMPT_BASE + _RUBRICS.get(scenario, _RUBRICS["interview"])
 
 
 class LLMCoach:
@@ -211,12 +228,12 @@ class LLMCoach:
         )
 
     def coach(self, question: str, sentences: list[Sentence], stats: Stats | None,
-              moments: list[Moment] | None = None) -> CoachReport:
+              moments: list[Moment] | None = None, scenario: str = "interview") -> CoachReport:
         payload = {
             "model": self.model,
             "messages": [
-                {"role": "system", "content": _SYSTEM_PROMPT},
-                {"role": "user", "content": _user_prompt(question, sentences, stats)},
+                {"role": "system", "content": _system_prompt(scenario)},
+                {"role": "user", "content": _user_prompt(question, sentences, stats, scenario)},
             ],
         }
         try:
@@ -229,8 +246,10 @@ class LLMCoach:
             raise LLMError(str(exc)) from exc
 
 
-def _user_prompt(question: str, sentences: list[Sentence], stats: Stats | None) -> str:
+def _user_prompt(question: str, sentences: list[Sentence], stats: Stats | None,
+                 scenario: str = "interview") -> str:
     body = {
+        "scenario": scenario,
         "question": question,
         "stats": stats.model_dump() if stats else None,
         "sentences": [

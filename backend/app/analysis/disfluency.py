@@ -6,6 +6,8 @@ import re
 
 from app.schemas import Moment, Word
 
+from app.analysis.sentences import ends_sentence
+
 # 拉长音压缩后的基础形态（emmmm -> em）
 _PURE_SQUEEZED = {"um", "uh", "er", "em", "hm", "mm", "m", "ah", "eh"}
 _WEAK_WORDS = {"like", "basically", "actually", "literally", "just", "really"}
@@ -76,6 +78,7 @@ def detect_pauses(words: list[Word], min_pause: float = 1.2) -> list[Moment]:
                     end=b.start,
                     duration=round(gap, 2),
                     detail=f"停顿 {gap:.1f}s",
+                    at_boundary=ends_sentence(a.text),
                 )
             )
     return moments

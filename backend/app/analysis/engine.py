@@ -40,13 +40,22 @@ def _top(counter: Counter, size: int = 3) -> dict[str, int]:
     return dict(sorted(counter.items(), key=lambda kv: (-kv[1], kv[0]))[:size])
 
 
-def analyze(words: list[Word]) -> AnalysisResult:
+def analyze(words: list[Word], scenario: str = "interview") -> AnalysisResult:
     sentences = build_sentences(words)
     filler_moments = detect_fillers(words)
     pause_moments = detect_pauses(words)
     repeat_moments = detect_immediate_repeats(words)
-    opener_moments = detect_opener_patterns(sentences)
-    crutch_moments = detect_crutch_words(words)
+    # 演讲模式：句首重复可能是排比修辞、依赖词常是风格——规则层不报，交由 LLM 判断
+    if scenario == "speech":
+        # 修辞停顿是技巧：句末停顿仅超长（≥2.5s）才提醒，句中卡壳照报
+        pause_moments = [
+            p for p in pause_moments if (not p.at_boundary) or (p.duration or 0) >= 2.5
+        ]
+        opener_moments: list[Moment] = []
+        crutch_moments: list[Moment] = []
+    else:
+        opener_moments = detect_opener_patterns(sentences)
+        crutch_moments = detect_crutch_words(words)
 
     moments = filler_moments + pause_moments + repeat_moments + opener_moments + crutch_moments
     for m in moments:
@@ -62,11 +71,12 @@ def analyze(words: list[Word]) -> AnalysisResult:
             crutch_counts[m.detail] += 1
 
     opener_counts: Counter = Counter()
-    for s in sentences:
-        if s.words:
-            tok = normalize_token(s.words[0].text)
-            if tok and not is_pure_filler(tok) and tok not in _PRONOUN_OPENERS:
-                opener_counts[tok] += 1
+    if scenario != "speech":
+        for s in sentences:
+            if s.words:
+                tok = normalize_token(s.words[0].text)
+                if tok and not is_pure_filler(tok) and tok not in _PRONOUN_OPENERS:
+                    opener_counts[tok] += 1
 
     stats = Stats(
         duration_s=rate["duration_s"],

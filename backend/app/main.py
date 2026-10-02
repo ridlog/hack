@@ -23,7 +23,7 @@ from app.analysis.engine import analyze
 from app.asr import get_asr
 from app.config import load_env
 from app.llm import HeuristicCoach, build_coach
-from app.schemas import SessionOut
+from app.schemas import PitchPoint, ProsodyOut, SessionOut
 from app.store import SessionStore
 
 _DEFAULT_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
@@ -101,7 +101,10 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     async def create_session(
         audio: UploadFile = File(...),
         question: str = Form(default="Please introduce yourself briefly."),
+        scenario: str = Form(default="interview"),
     ):
+        if scenario not in ("interview", "speech"):
+            raise HTTPException(status_code=422, detail="scenario 必须是 interview 或 speech")
         audio_bytes = await audio.read()
         sid = uuid.uuid4().hex[:12]
         audio_path = os.path.join(store.root, f"{sid}.wav")
@@ -109,7 +112,10 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
             f.write(audio_bytes)
 
         words = asr.transcribe(audio_path)
-        result = analyze(words)
+        result = analyze(words, scenario=scenario)
+        from app.analysis.prosody import analyze_prosody
+
+        prosody = analyze_prosody(audio_path)
 
         # 两阶段返回：LLM（slow）绝不在请求路径上调用——先返回规则点评让用户
         # 立即看到转写与卡壳分析，深度点评后台生成后替换。
@@ -119,8 +125,50 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                 sentences=result.sentences,
                 stats=result.stats,
                 moments=result.moments,
+                scenario=scenario,
             )
             pending = True
+        else:
+            try:
+                report = coach.coach(
+                    question=question,
+                    sentences=result.sentences,
+                    stats=result.stats,
+                    moments=result.moments,
+                    scenario=scenario,
+                )
+            except Exception:
+                report = heuristic.coach(
+                    question=question,
+                    sentences=result.sentences,
+                    stats=result.stats,
+                    moments=result.moments,
+                    scenario=scenario,
+                )
+            pending = False
+
+        session = SessionOut(
+            id=sid,
+            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            question=question,
+            scenario=scenario,
+            duration_s=result.stats.duration_s,
+            audio_url=f"/api/sessions/{sid}/audio",
+            sentences=result.sentences,
+            moments=result.moments,
+            stats=result.stats,
+            rate_series=result.rate_series,
+            prosody=ProsodyOut(**{k: v for k, v in prosody.items() if k != "series"}),
+            pitch_series=[PitchPoint(**p) for p in prosody["series"]],
+            coach=report,
+            coach_pending=pending,
+            asr_model=asr.model_name,
+        )
+        # 初始落盘必须先于后台线程启动：线程完成时会读-改-写同一份 JSON，
+        # 若线程先于初始保存完成，更新会被初始保存覆盖（真实踩过的竞态）。
+        store.save(session.model_dump(mode="json"), audio_bytes)
+
+        if pending:
 
             def _finish_deep_coach():
                 try:
@@ -129,6 +177,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                         sentences=result.sentences,
                         stats=result.stats,
                         moments=result.moments,
+                        scenario=scenario,
                     )
                 except Exception:
                     final = report  # LLM 失败保留规则点评兜底
@@ -139,38 +188,6 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                     store.save(data, audio_bytes)
 
             threading.Thread(target=_finish_deep_coach, daemon=True).start()
-        else:
-            try:
-                report = coach.coach(
-                    question=question,
-                    sentences=result.sentences,
-                    stats=result.stats,
-                    moments=result.moments,
-                )
-            except Exception:
-                report = heuristic.coach(
-                    question=question,
-                    sentences=result.sentences,
-                    stats=result.stats,
-                    moments=result.moments,
-                )
-            pending = False
-
-        session = SessionOut(
-            id=sid,
-            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
-            question=question,
-            duration_s=result.stats.duration_s,
-            audio_url=f"/api/sessions/{sid}/audio",
-            sentences=result.sentences,
-            moments=result.moments,
-            stats=result.stats,
-            rate_series=result.rate_series,
-            coach=report,
-            coach_pending=pending,
-            asr_model=asr.model_name,
-        )
-        store.save(session.model_dump(mode="json"), audio_bytes)
         return session
 
     @app.get("/api/sessions")

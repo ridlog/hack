@@ -23,7 +23,7 @@ def slow_llm_coach(delay: float, fail: bool = False):
     class SlowLLM:
         slow = True
 
-        def coach(self, question, sentences, stats, moments):
+        def coach(self, question, sentences, stats, moments, scenario="interview"):
             time.sleep(delay)
             if fail:
                 raise RuntimeError("LLM 挂了")

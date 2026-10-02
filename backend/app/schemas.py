@@ -33,11 +33,27 @@ class Moment(BaseModel):
     detail: str = ""
     sentence_index: Optional[int] = None
     word_indexes: Optional[list[int]] = None
+    at_boundary: Optional[bool] = None  # pause 专用：是否发生在句子边界（修辞停顿判定用）
 
 
 class RatePoint(BaseModel):
     t: float
     wpm: float
+
+
+class PitchPoint(BaseModel):
+    t: float
+    hz: float
+
+
+class ProsodyOut(BaseModel):
+    """声音表现力汇总：mean_hz 基准音高，range_st 90/10 分位半音跨度。"""
+
+    mean_hz: float
+    std_st: float
+    range_st: float
+    voiced_ratio: float
+    monotone: Optional[bool]
 
 
 class Stats(BaseModel):
@@ -81,12 +97,15 @@ class SessionOut(BaseModel):
     id: str
     created_at: str
     question: str
+    scenario: Literal["interview", "speech"] = "interview"
     duration_s: float
     audio_url: str
     sentences: list[Sentence]
     moments: list[Moment]
     stats: Stats
     rate_series: list[RatePoint]
+    prosody: ProsodyOut
+    pitch_series: list[PitchPoint]
     coach: CoachReport
     coach_pending: bool = False  # True = 深度点评后台生成中，当前为规则点评
     asr_model: str

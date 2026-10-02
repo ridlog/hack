@@ -15,6 +15,11 @@ def _ends_sentence(token: str) -> bool:
     return token.rstrip(_CLOSERS).endswith(_TERMINALS)
 
 
+def ends_sentence(token: str) -> bool:
+    """公开给其他模块复用：词是否以终止标点收尾（即句边界）。"""
+    return _ends_sentence(token)
+
+
 def _starts_new_clause(word: Word, current: list[Word]) -> bool:
     if len(current) < _CONJ_MIN_WORDS:
         return False

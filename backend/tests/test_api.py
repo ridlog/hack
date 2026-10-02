@@ -22,12 +22,12 @@ class FakeASR:
 
 
 class FakeCoach:
-    def coach(self, question, sentences, stats, moments):
+    def coach(self, question, sentences, stats, moments, scenario="interview"):
         from app.schemas import CoachReport
 
         return CoachReport(
             source="heuristic",
-            summary_zh=["ok"],
+            summary_zh=[],
             strengths=[],
             growth_areas=[],
             follow_ups=["a", "b", "c"],
@@ -63,7 +63,8 @@ def test_full_session_flow(client):
     assert data["stats"]["pause_count"] == 1
     assert data["stats"]["sentence_count"] == 2
     assert len(data["rate_series"]) >= 1
-    assert data["coach"]["summary_zh"] == ["ok"]
+    assert data["coach"]["summary_zh"] == []
+    assert data["coach"]["follow_ups"] == ["a", "b", "c"]
     assert data["audio_url"].startswith("/api/sessions/")
     sid = data["id"]
 
@@ -86,6 +87,34 @@ def test_missing_audio_422(client):
 
 def test_404_unknown_session(client):
     assert client.get("/api/sessions/nope").status_code == 404
+
+
+def test_scenario_saved_and_returned(client):
+    r = client.post(
+        "/api/sessions",
+        files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+        data={"question": "q", "scenario": "speech"},
+    )
+    assert r.status_code == 200
+    assert r.json()["scenario"] == "speech"
+
+
+def test_scenario_defaults_to_interview(client):
+    r = client.post(
+        "/api/sessions",
+        files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+        data={"question": "q"},
+    )
+    assert r.json()["scenario"] == "interview"
+
+
+def test_invalid_scenario_422(client):
+    r = client.post(
+        "/api/sessions",
+        files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+        data={"question": "q", "scenario": "wedding"},
+    )
+    assert r.status_code == 422
 
 
 def test_health(client):
