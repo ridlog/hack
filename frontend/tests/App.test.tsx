@@ -1,11 +1,39 @@
-import { render, screen } from "@testing-library/react";
-import { expect, it } from "vitest";
+import { render, screen, waitFor } from "@testing-library/react";
+import { expect, it, vi, beforeEach } from "vitest";
 
 import App from "../src/App";
+import { authMe } from "../src/lib/api";
 
-it("renders the record view initially", () => {
+vi.mock("../src/lib/api", () => ({
+  authMe: vi.fn(),
+  fetchSession: vi.fn(),
+  login: vi.fn(),
+  submitAudio: vi.fn(),
+}));
+
+const mockedAuth = vi.mocked(authMe);
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+it("未认证时只渲染登录页，不出现录音入口与导航出口", async () => {
+  mockedAuth.mockResolvedValue({ beta_required: true, authed: false });
   render(<App />);
-  expect(screen.getByText(/面试表达教练/)).toBeTruthy();
-  expect(screen.getByText(/开口之前/)).toBeTruthy();
-  expect(screen.getByRole("button", { name: "开始录音" })).toBeTruthy();
+  await waitFor(() => expect(screen.getByText(/elo 内测中/)).toBeTruthy());
+  expect(screen.queryByRole("button", { name: "开始录音" })).toBeNull();
+  expect(screen.queryByRole("button", { name: "新练习" })).toBeNull();
+});
+
+it("认证通过才渲染录音页", async () => {
+  mockedAuth.mockResolvedValue({ beta_required: false, authed: true });
+  render(<App />);
+  await waitFor(() => expect(screen.getByRole("button", { name: "开始录音" })).toBeTruthy());
+});
+
+it("认证检查失败时安全兜底到登录页", async () => {
+  mockedAuth.mockRejectedValue(new Error("network"));
+  render(<App />);
+  await waitFor(() => expect(screen.getByText(/elo 内测中/)).toBeTruthy());
+  expect(screen.queryByRole("button", { name: "新练习" })).toBeNull();
 });

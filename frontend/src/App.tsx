@@ -10,7 +10,6 @@ import type { SessionT } from "./lib/api";
 type View =
   | { name: "record" }
   | { name: "processing" }
-  | { name: "login" }
   | { name: "review"; session: SessionT };
 
 const STEPS = ["上传音频 · 词级时间戳转写", "检测填充词、停顿与句式", "整理卡壳时间轴与规则点评"];
@@ -40,18 +39,24 @@ function ProcessingSteps() {
 export default function App() {
   const [view, setView] = useState<View>({ name: "record" });
   const [question, setQuestion] = useState("Please introduce yourself briefly.");
+  // 全局认证闸门：未认证时整个应用只渲染登录页，杜绝任何绕过入口
+  const [auth, setAuth] = useState<"checking" | "ok" | "required">("checking");
 
   useEffect(() => {
     authMe()
       .then((state) => {
-        if (state.beta_required && !state.authed) setView({ name: "login" });
+        if (state.beta_required && !state.authed) {
+          setAuth("required");
+          return;
+        }
+        setAuth("ok");
+        const id = new URLSearchParams(window.location.search).get("s");
+        if (!id) return;
+        fetchSession(id)
+          .then((session) => setView({ name: "review", session }))
+          .catch(() => setView({ name: "record" }));
       })
-      .catch(() => {});
-    const id = new URLSearchParams(window.location.search).get("s");
-    if (!id) return;
-    fetchSession(id)
-      .then((session) => setView({ name: "review", session }))
-      .catch(() => setView({ name: "record" }));
+      .catch(() => setAuth("required")); // 预检失败安全兜底到登录页
   }, []);
 
   const goRecord = () => {
@@ -82,7 +87,7 @@ export default function App() {
           <span className="brand-name">elo</span>
           <span className="brand-sub">面试表达教练</span>
         </div>
-        {view.name !== "record" && (
+        {auth === "ok" && view.name !== "record" && (
           <button className="btn btn-ghost" onClick={goRecord}>
             新练习
           </button>
@@ -98,8 +103,13 @@ export default function App() {
             exit={{ opacity: 0, y: -10 }}
             transition={{ duration: 0.22, ease: "easeOut" }}
           >
-            {view.name === "login" && <LoginView />}
-            {view.name === "record" && (
+            {auth === "checking" && (
+              <div className="processing">
+                <div className="spinner" />
+              </div>
+            )}
+            {auth === "required" && <LoginView />}
+            {auth === "ok" && view.name === "record" && (
               <RecordView
                 initialQuestion={question}
                 onQuestionChange={setQuestion}
@@ -107,7 +117,7 @@ export default function App() {
                 onReady={onReady}
               />
             )}
-            {view.name === "processing" && (
+            {auth === "ok" && view.name === "processing" && (
               <div className="processing">
                 <div className="spinner" />
                 <p>正在转写与分析…</p>
@@ -115,7 +125,9 @@ export default function App() {
                 <p className="muted small">转写完成后立即展示内容，深度点评稍后自动补上</p>
               </div>
             )}
-            {view.name === "review" && <ReviewView session={view.session} onRetake={onRetake} />}
+            {auth === "ok" && view.name === "review" && (
+              <ReviewView session={view.session} onRetake={onRetake} />
+            )}
           </motion.div>
         </AnimatePresence>
       </main>
