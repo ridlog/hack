@@ -162,10 +162,15 @@ export default function RecordView(props: {
     stream.getTracks().forEach((t) => t.stop());
     void ctxRef.current?.close();
     if (blob.size < 2000) {
-      setError("录音太短，请重新录制（说满 15 秒以上效果最好）。");
+      setError("录音太短，再说一会儿。");
       return;
     }
-    await submit(blob);
+    try {
+      // 现场录音是 webm/opus，与上传路径同样转成标准 WAV，后端才有稳定契约
+      await submit(await blobToWavBlob(blob));
+    } catch {
+      setError("录音处理失败，请重试。");
+    }
   };
 
   const submit = async (wav: Blob) => {
