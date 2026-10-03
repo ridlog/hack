@@ -138,3 +138,21 @@ def test_index_html_no_cache(client):
     assert r.status_code == 200
     assert "no-cache" in r.headers.get("cache-control", "").lower()
     assert 'id="root"' in r.text
+
+
+def test_gaze_moments_merged_into_timeline(client):
+    import json
+
+    series = [
+        {"t": i * 0.25, "pitch": 18.0 if 12 <= i < 24 else 2.0, "yaw": 0.0, "smile": 0.5, "face": True}
+        for i in range(40)
+    ]
+    r = client.post(
+        "/api/sessions",
+        files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
+        data={"question": "q", "scenario": "speech", "gaze": json.dumps(series)},
+    )
+    assert r.status_code == 200
+    gaze_moments = [m for m in r.json()["moments"] if m["type"] == "gaze"]
+    assert len(gaze_moments) == 1
+    assert "低头" in gaze_moments[0]["detail"]

@@ -129,6 +129,10 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         from app.analysis.prosody import analyze_prosody
 
         prosody = analyze_prosody(audio_path)
+        # gaze 的低头段并入会话时刻轴（与语音事件同一时间轴呈现）
+        result.moments = sorted(
+            result.moments + gaze["moments"], key=lambda m: m.start
+        )
 
         # 两阶段返回：LLM（slow）绝不在请求路径上调用——先返回规则点评让用户
         # 立即看到转写与卡壳分析，深度点评后台生成后替换。

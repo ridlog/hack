@@ -11,6 +11,7 @@ const COLORS: Record<string, string> = {
   repeat: "var(--rose)",
   opener: "var(--rose)",
   crutch: "var(--rose)",
+  gaze: "var(--rose)",
 };
 
 export default function TimelineRibbon(props: {
@@ -65,7 +66,7 @@ export default function TimelineRibbon(props: {
       <div className="legend">
         <span><i style={{ background: "var(--teal)" }} />停顿</span>
         <span><i style={{ background: "var(--amber)" }} />填充词/弱化词</span>
-        <span><i style={{ background: "var(--rose)" }} />重复/句式</span>
+        <span><i style={{ background: "var(--rose)" }} />重复/句式/低头</span>
       </div>
     </div>
   );
