@@ -4,6 +4,8 @@ import { motion } from "framer-motion";
 import { blobToWavBlob } from "../lib/audio";
 import { submitAudio } from "../lib/api";
 import type { ScenarioT, SessionT } from "../lib/api";
+import { GazeCollector, createFaceLandmarker, detectToSample } from "../lib/camera";
+import type { FaceLandmarker } from "@mediapipe/tasks-vision";
 
 const BARS = 24;
 
@@ -31,15 +33,78 @@ export default function RecordView(props: {
   const rafRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  // 摄像头（眼神与表情）：画面只在本机分析，仅 gaze 时序随音频上传
+  const [camOn, setCamOn] = useState(false);
+  const [camStatus, setCamStatus] = useState<"off" | "loading" | "ready" | "error">("off");
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const camStreamRef = useRef<MediaStream | null>(null);
+  const landmarkerRef = useRef<FaceLandmarker | null>(null);
+  const collectorRef = useRef<GazeCollector | null>(null);
+  const sampleTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const lastSeriesRef = useRef<{ t: number; pitch: number; yaw: number; smile: number; face: boolean }[]>([]);
+
   useEffect(
     () => () => {
       clearInterval(timerRef.current!);
       cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       void ctxRef.current?.close();
+      if (sampleTimerRef.current) clearInterval(sampleTimerRef.current);
+      camStreamRef.current?.getTracks().forEach((t) => t.stop());
     },
     [],
   );
+
+  const toggleCam = async () => {
+    if (camOn) {
+      setCamOn(false);
+      camStreamRef.current?.getTracks().forEach((t) => t.stop());
+      camStreamRef.current = null;
+      if (sampleTimerRef.current) clearInterval(sampleTimerRef.current);
+      setCamStatus("off");
+      return;
+    }
+    setCamStatus("loading");
+    try {
+      camStreamRef.current = await navigator.mediaDevices.getUserMedia({ video: { width: 640 } });
+      setCamOn(true); // 先渲染 video，流由下方 effect 挂载
+      landmarkerRef.current = landmarkerRef.current ?? (await createFaceLandmarker());
+      collectorRef.current = new GazeCollector();
+      collectorRef.current.begin(performance.now());
+      setCamStatus("ready");
+    } catch {
+      setCamOn(false);
+      setCamStatus("error");
+    }
+  };
+
+  // 流就绪后挂到 video 元素（元素随 camOn 渲染，需在渲染后绑定）
+  useEffect(() => {
+    const v = videoRef.current;
+    if (v && camStreamRef.current && !v.srcObject) {
+      v.srcObject = camStreamRef.current;
+      void v.play().catch(() => {});
+    }
+  }, [camOn, camStatus]);
+
+  const startSampling = () => {
+    collectorRef.current = collectorRef.current ?? new GazeCollector();
+    collectorRef.current.begin(performance.now());
+    sampleTimerRef.current = setInterval(() => {
+      const video = videoRef.current;
+      const lm = landmarkerRef.current;
+      const collector = collectorRef.current;
+      if (!video || !lm || !collector || video.readyState < 2) return;
+      try {
+        const result = lm.detectForVideo(video, performance.now());
+        const sample = detectToSample(result);
+        if (sample) collector.add(sample.pitch, sample.yaw, sample.smile);
+        else collector.addLost();
+      } catch {
+        collector.addLost();
+      }
+    }, 250);
+  };
 
   const start = async () => {
     setError("");
@@ -74,9 +139,10 @@ export default function RecordView(props: {
 
       setElapsed(0);
       timerRef.current = setInterval(() => setElapsed((e) => e + 0.1), 100);
+      if (camOn && camStatus === "ready") startSampling();
       setRecording(true);
     } catch {
-      setError("无法访问麦克风，请检查浏览器权限后重试。");
+      setError("无法访问麦克风。");
     }
   };
 
@@ -85,6 +151,11 @@ export default function RecordView(props: {
     clearInterval(timerRef.current!);
     cancelAnimationFrame(rafRef.current);
     recorderRef.current?.stop();
+    if (sampleTimerRef.current) {
+      clearInterval(sampleTimerRef.current);
+      sampleTimerRef.current = null;
+      lastSeriesRef.current = collectorRef.current?.build(800) ?? [];
+    }
   };
 
   const finish = async (blob: Blob, stream: MediaStream) => {
@@ -101,7 +172,12 @@ export default function RecordView(props: {
     setBusy(true);
     props.onProcessing();
     try {
-      const session = await submitAudio(wav, question.trim() || "Please introduce yourself briefly.", scenario);
+      const session = await submitAudio(
+        wav,
+        question.trim() || "Please introduce yourself briefly.",
+        scenario,
+        camOn ? lastSeriesRef.current : undefined,
+      );
       props.onReady(session);
     } catch (e) {
       setError(e instanceof Error ? e.message : "分析失败，请重试。");
@@ -130,16 +206,14 @@ export default function RecordView(props: {
         transition={{ type: "spring", stiffness: 260, damping: 24 }}
       >
         <h1>开口之前，先想清楚怎么说</h1>
-        <p className="muted">
-          录下你的英文回答，elo 会标出填充词、停顿与重复，并给出可以立刻替换的说法。
-        </p>
+        <p className="muted">录一段英文，看它卡在哪。</p>
 
-        <label className="field-label">这次练什么场景</label>
+        <label className="field-label">场景</label>
         <div className="scenario-toggle" role="radiogroup" aria-label="练习场景">
           {(
             [
-              { id: "interview", title: "面试演练", desc: "答其所问 · STAR · 简洁" },
-              { id: "speech", title: "演讲舞台", desc: "钩子 · 排比 · 修辞停顿" },
+              { id: "interview", title: "面试", desc: "" },
+              { id: "speech", title: "演讲", desc: "" },
             ] as const
           ).map((s) => (
             <motion.button
@@ -153,12 +227,12 @@ export default function RecordView(props: {
               whileTap={{ scale: 0.96 }}
             >
               <span className="scenario-title">{s.title}</span>
-              <span className="scenario-desc">{s.desc}</span>
+              {s.desc && <span className="scenario-desc">{s.desc}</span>}
             </motion.button>
           ))}
         </div>
 
-        <label className="field-label">这道题在问什么</label>
+        <label className="field-label">题目</label>
         <input
           className="question-input"
           value={question}
@@ -168,6 +242,17 @@ export default function RecordView(props: {
         />
 
         <div className={`mic-zone ${recording ? "is-recording" : ""}`}>
+          {camOn && camStatus === "ready" && (
+            <motion.video
+              ref={videoRef}
+              className="cam-preview"
+              muted
+              playsInline
+              initial={{ opacity: 0, scale: 0.96 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.3 }}
+            />
+          )}
           <motion.button
             className={`mic-btn ${recording ? "recording" : ""}`}
             onClick={recording ? stop : start}
@@ -188,9 +273,9 @@ export default function RecordView(props: {
         </div>
 
         <p className="muted small">
-          {recording ? "正在聆听…说完点停止" : "点击麦克风开始 · 建议练习 30–90 秒"}　|　
+          {recording ? "正在聆听…" : "点麦克风开始，或"}　
           <label className="file-link">
-            或上传已有录音
+            上传录音
             <input
               type="file"
               accept="audio/*"
@@ -200,6 +285,22 @@ export default function RecordView(props: {
             />
           </label>
         </p>
+
+        <button
+          type="button"
+          className={`cam-toggle ${camOn ? "on" : ""}`}
+          onClick={() => void toggleCam()}
+          disabled={recording || busy}
+        >
+          {camStatus === "loading"
+            ? "视觉模型加载中…"
+            : camStatus === "error"
+              ? "摄像头不可用，仅录音"
+              : camOn
+                ? "摄像头已开启"
+                : "开启摄像头（眼神与表情）"}
+        </button>
+        {camOn && <p className="muted small">画面仅在本机分析，不上传。</p>}
 
         {error && <div className="error">{error}</div>}
       </motion.div>

@@ -18,7 +18,7 @@ export default function TranscriptList(props: {
 
   return (
     <div className="panel transcript">
-      <div className="panel-title num">逐句转写 · 点时间回放</div>
+      <div className="panel-title num">逐句转写</div>
       {props.sentences.map((s, idx) => {
         const pause = pausesBefore.get(s.index);
         const active = props.currentTime >= s.start - 0.2 && props.currentTime < s.end + 0.2;
@@ -31,7 +31,7 @@ export default function TranscriptList(props: {
           >
             {pause && (
               <button className="pause-chip" onClick={() => props.onSeek(Math.max(0, pause.start - 0.3))}>
-                ⏸ {pause.detail} · 点我听这里卡住了
+                ⏸ {pause.detail}
               </button>
             )}
             <div className={`sentence ${active ? "active" : ""}`}>

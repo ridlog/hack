@@ -57,6 +57,23 @@ export interface ProsodyT {
   monotone: boolean | null;
 }
 
+export interface GazeSummaryT {
+  note_ratio: number;
+  zones: Record<string, number>;
+  coverage: number;
+  fixed_ratio: number;
+  smile_mean: number;
+  samples: number;
+}
+
+export interface GazePointT {
+  t: number;
+  pitch: number;
+  yaw: number;
+  smile: number;
+  face: boolean;
+}
+
 export interface StrengthCardT {
   quote_en: string | null;
   quote_time: number | null;
@@ -92,6 +109,8 @@ export interface SessionT {
   rate_series: RatePointT[];
   prosody: ProsodyT;
   pitch_series: PitchPointT[];
+  gaze: GazeSummaryT | null;
+  gaze_series: GazePointT[];
   coach: CoachT;
   coach_pending: boolean;
   asr_model: string;
@@ -101,12 +120,16 @@ export async function submitAudio(
   blob: Blob,
   question: string,
   scenario: ScenarioT,
+  gazeSeries?: { t: number; pitch: number; yaw: number; smile: number; face: boolean }[],
   signal?: AbortSignal,
 ): Promise<SessionT> {
   const form = new FormData();
   form.append("audio", blob, "recording.wav");
   form.append("question", question);
   form.append("scenario", scenario);
+  if (gazeSeries && gazeSeries.length >= 20) {
+    form.append("gaze", JSON.stringify(gazeSeries));
+  }
   const resp = await fetch("/api/sessions", { method: "POST", body: form, signal });
   if (!resp.ok) throw new Error(`上传失败 (${resp.status})`);
   return resp.json();

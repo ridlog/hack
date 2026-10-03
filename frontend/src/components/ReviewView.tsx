@@ -101,7 +101,7 @@ export default function ReviewView({
       <StatsStrip stats={session.stats} />
 
       <section className="panel">
-        <div className="panel-title">卡在哪里 · 点击刻度回放那一秒</div>
+        <div className="panel-title">卡在哪里</div>
         <TimelineRibbon moments={session.moments} duration={duration} progress={time / duration} onSeek={seek} />
       </section>
 
@@ -115,14 +115,13 @@ export default function ReviewView({
               transition={{ duration: 0.3, ease: "easeOut" }}
             >
               <span className="spinner-inline" aria-hidden />
-              GLM 深度点评生成中…通常 10–30 秒，完成后自动替换下方规则点评。
-              转写、卡壳时间轴与表达分析已就绪，可以先听先看。
+              深度点评生成中，完成后自动替换。
             </motion.div>
           )}
           {wasPending && !session.coach_pending && session.coach.source === "heuristic" && (
-            <div className="pending-banner warn">深度点评本次生成失败，已为你保留规则点评。</div>
+            <div className="pending-banner warn">深度点评生成失败，以下为规则点评。</div>
           )}
-          <CoachReport coach={session.coach} onSeek={seek} />
+          <CoachReport coach={session.coach} scenario={session.scenario} onSeek={seek} />
         </div>
         <div className="right-col">
           <AnalysisPanel session={session} currentTime={time} onSeek={seek} />

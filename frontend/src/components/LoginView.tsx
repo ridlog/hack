@@ -25,7 +25,7 @@ export default function LoginView() {
     <div className="record">
       <form className="record-card login-card" onSubmit={submit}>
         <h1>elo 内测中</h1>
-        <p className="muted">当前为邀请制内测，请输入内测账号继续。</p>
+        <p className="muted">凭邀请进入。</p>
         <label className="field-label">账号</label>
         <input
           className="question-input"

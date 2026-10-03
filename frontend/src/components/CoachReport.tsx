@@ -11,7 +11,7 @@ const cardV = {
   show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 26 } },
 };
 
-export default function CoachReport(props: { coach: CoachT; onSeek: (t: number) => void }) {
+export default function CoachReport(props: { coach: CoachT; scenario: "interview" | "speech"; onSeek: (t: number) => void }) {
   const { coach } = props;
   return (
     <motion.div
@@ -51,7 +51,7 @@ export default function CoachReport(props: { coach: CoachT; onSeek: (t: number) 
 
       <motion.section className="panel" variants={sectionV}>
         <div className="panel-title num">03 · 追问预演</div>
-        <p className="muted small">面试官最可能接着问的问题——下次练习就从这里开始：</p>
+        <p className="muted small">{props.scenario === "speech" ? "观众可能会问：" : "面试官可能会问："}</p>
         <ol className="followups">
           {coach.follow_ups.map((q, i) => (
             <li key={i}>{q}</li>

@@ -19,7 +19,7 @@ export default function StatsStrip({ stats }: { stats: StatsT }) {
     {
       value: <AnimatedNumber value={stats.filler_count} />,
       label: "填充词",
-      sub: stats.filler_count ? "um / em / 嗯…" : "很干净",
+      sub: stats.filler_count ? "um / em / 嗯…" : "干净",
       cls: stats.filler_count >= 5 ? "warn" : "",
     },
     {
@@ -68,7 +68,7 @@ export default function StatsStrip({ stats }: { stats: StatsT }) {
 
 function rateComment(wpm: number): string {
   if (wpm === 0) return "—";
-  if (wpm < 95) return "偏慢，容易显得犹豫";
-  if (wpm > 185) return "偏快，注意断句";
-  return "处于舒适区";
+  if (wpm < 95) return "偏慢";
+  if (wpm > 185) return "偏快";
+  return "舒适";
 }

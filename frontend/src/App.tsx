@@ -12,7 +12,7 @@ type View =
   | { name: "processing" }
   | { name: "review"; session: SessionT };
 
-const STEPS = ["上传音频 · 词级时间戳转写", "检测填充词、停顿与句式", "整理卡壳时间轴与规则点评"];
+const STEPS = ["转写", "检测卡壳", "整理点评"];
 
 function ProcessingSteps() {
   const [step, setStep] = useState(0);
@@ -79,11 +79,7 @@ export default function App() {
     <div className="app">
       <header className="navbar">
         <div className="brand">
-          <span className="brand-mark" aria-hidden>
-            <i />
-            <i />
-            <i />
-          </span>
+          <img src="/logo.svg" alt="" className="brand-logo" />
           <span className="brand-name">elo</span>
           <span className="brand-sub">面试表达教练</span>
         </div>
@@ -120,9 +116,9 @@ export default function App() {
             {auth === "ok" && view.name === "processing" && (
               <div className="processing">
                 <div className="spinner" />
-                <p>正在转写与分析…</p>
+                <p>正在分析…</p>
                 <ProcessingSteps />
-                <p className="muted small">转写完成后立即展示内容，深度点评稍后自动补上</p>
+                
               </div>
             )}
             {auth === "ok" && view.name === "review" && (
