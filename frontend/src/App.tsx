@@ -38,7 +38,7 @@ function ProcessingSteps() {
 
 export default function App() {
   const [view, setView] = useState<View>({ name: "record" });
-  const [question, setQuestion] = useState("Please introduce yourself briefly.");
+  const [question, setQuestion] = useState("Tell us about your best project this semester.");
   // 全局认证闸门：未认证时整个应用只渲染登录页，杜绝任何绕过入口
   const [auth, setAuth] = useState<"checking" | "ok" | "required">("checking");
 
@@ -81,7 +81,7 @@ export default function App() {
         <div className="brand">
           <img src="/logo.svg" alt="" className="brand-logo" />
           <span className="brand-name">elo</span>
-          <span className="brand-sub">面试表达教练</span>
+          <span className="brand-sub">英文演讲教练</span>
         </div>
         {auth === "ok" && view.name !== "record" && (
           <button className="btn btn-ghost" onClick={goRecord}>

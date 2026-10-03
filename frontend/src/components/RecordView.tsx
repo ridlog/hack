@@ -15,8 +15,8 @@ export default function RecordView(props: {
   onProcessing: () => void;
   onReady: (session: SessionT) => void;
 }) {
-  const [question, setQuestion] = useState(props.initialQuestion ?? "Please introduce yourself briefly.");
-  const [scenario, setScenario] = useState<ScenarioT>("interview");
+  const [question, setQuestion] = useState(props.initialQuestion ?? "Tell us about your best project this semester.");
+  const [scenario, setScenario] = useState<ScenarioT>("speech");
   const updateQuestion = (q: string) => {
     setQuestion(q);
     props.onQuestionChange?.(q);
@@ -179,7 +179,7 @@ export default function RecordView(props: {
     try {
       const session = await submitAudio(
         wav,
-        question.trim() || "Please introduce yourself briefly.",
+        question.trim() || "Tell us about your best project this semester.",
         scenario,
         camOn ? lastSeriesRef.current : undefined,
       );
@@ -210,15 +210,15 @@ export default function RecordView(props: {
         animate={{ y: 0, opacity: 1 }}
         transition={{ type: "spring", stiffness: 260, damping: 24 }}
       >
-        <h1>开口之前，先想清楚怎么说</h1>
-        <p className="muted">录一段英文，看它卡在哪。</p>
+        <h1>讲台上的自信，是练出来的</h1>
+        <p className="muted">录一段英文演讲，看它卡在哪。</p>
 
         <label className="field-label">场景</label>
         <div className="scenario-toggle" role="radiogroup" aria-label="练习场景">
           {(
             [
-              { id: "interview", title: "面试", desc: "" },
               { id: "speech", title: "演讲", desc: "" },
+              { id: "interview", title: "问答演练", desc: "" },
             ] as const
           ).map((s) => (
             <motion.button
@@ -242,7 +242,7 @@ export default function RecordView(props: {
           className="question-input"
           value={question}
           onChange={(e) => updateQuestion(e.target.value)}
-          placeholder="例如：Please introduce yourself briefly."
+          placeholder="例如：Tell us about your best project this semester."
           disabled={recording || busy}
         />
 

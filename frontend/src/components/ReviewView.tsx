@@ -79,7 +79,7 @@ export default function ReviewView({
         <div>
           <div className="review-question">
             <span className={`chip ${session.scenario === "speech" ? "chip-rose" : "chip-teal"}`}>
-              {session.scenario === "speech" ? "演讲舞台" : "面试演练"}
+              {session.scenario === "speech" ? "演讲" : "问答演练"}
             </span>
             <span style={{ marginLeft: 10 }}>{session.question}</span>
           </div>

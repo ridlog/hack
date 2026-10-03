@@ -115,8 +115,8 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     @app.post("/api/sessions")
     def create_session(
         audio: UploadFile = File(...),
-        question: str = Form(default="Please introduce yourself briefly."),
-        scenario: str = Form(default="interview"),
+        question: str = Form(default="Tell us about your best project this semester."),
+        scenario: str = Form(default="speech"),
         gaze: str = Form(default=""),
     ):
         if scenario not in ("interview", "speech"):

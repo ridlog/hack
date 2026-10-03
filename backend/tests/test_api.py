@@ -54,7 +54,7 @@ def test_full_session_flow(client):
     r = client.post(
         "/api/sessions",
         files={"audio": ("rec.wav", wav_bytes(), "audio/wav")},
-        data={"question": "Introduce yourself"},
+        data={"question": "Introduce yourself", "scenario": "interview"},
     )
     assert r.status_code == 200
     data = r.json()
@@ -99,13 +99,13 @@ def test_scenario_saved_and_returned(client):
     assert r.json()["scenario"] == "speech"
 
 
-def test_scenario_defaults_to_interview(client):
+def test_scenario_defaults_to_speech(client):
     r = client.post(
         "/api/sessions",
         files={"audio": ("a.wav", wav_bytes(), "audio/wav")},
         data={"question": "q"},
     )
-    assert r.json()["scenario"] == "interview"
+    assert r.json()["scenario"] == "speech"
 
 
 def test_invalid_scenario_422(client):
