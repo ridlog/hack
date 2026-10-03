@@ -1,0 +1,159 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>elo Interim Report — Progress, Challenges, Resources & Learnings</title>
+  <style>
+    :root { color-scheme:light; --ink:#1c2330; --muted:#566174; --line:#dce2eb; --accent:#155eef; --wash:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--wash); color:var(--ink); font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:960px; margin:40px auto; padding:0 24px 56px; }
+    header { padding:34px 36px; background:#102a56; color:white; border-radius:18px; margin-bottom:24px; }
+    header p { margin:8px 0 0; color:#d7e3ff; }
+    section.version { background:white; border:1px solid var(--line); border-radius:18px; padding:32px 36px; margin:24px 0; }
+    h1,h2,h3 { line-height:1.3; }
+    h1 { margin:0; font-size:1.8rem; }
+    h2 { margin:0 0 24px; padding-bottom:14px; border-bottom:2px solid var(--line); font-size:1.5rem; }
+    h2.part { margin-top:34px; }
+    h3 { margin:28px 0 8px; font-size:1.08rem; }
+    p { margin:8px 0 14px; }
+    a { color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px; }
+    li { margin:5px 0; }
+    .sources { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.94rem; }
+    @media print { body { background:white; } main { margin:0 auto; max-width:none; } section.version { break-before:page; border:0; padding:18px 0; } header { background:#102a56 !important; print-color-adjust:exact; } a { color:inherit; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>elo · Interim Report</h1>
+    <p>Progress · Challenges · Resources · Learnings<br>Questions 13–23 · 中文与 English 双语版本</p>
+  </header>
+
+  <section class="version" lang="zh-CN">
+    <h2>中文版</h2>
+
+    <h2 class="part">Progress（进展）</h2>
+    <h3>13. 目前已经取得了哪些成果？</h3>
+    <p>我们已完成 public-speaking 语音分析原型，可录制演讲并生成转写与复盘结果，识别填充词、停顿、重复表达和语速等现象，并通过时间戳定位、回放具体片段。原型也具备按演讲场景组织反馈的基础流程。项目仓库包含前后端自动化测试，支持持续验证分析和复盘流程。</p>
+
+    <h3>14. 目前正在进行项目的哪一部分？</h3>
+    <p>目前的重点是完善 public-speaking 语音分析体验，并规划从“分析演讲声音”扩展到“理解完整 presentation 场景”。下一阶段将重点推进眼神互动分析、演示文件上传与解析，以及把演示内容、演讲进度和演讲者状态联系起来的反馈方式。</p>
+
+    <h3>15. 接下来的步骤或里程碑是什么？</h3>
+    <ol>
+      <li><strong>巩固语音分析基础：</strong>整理一组典型演讲录音，检查转写、停顿、填充词和时间戳回放在不同音频条件下的表现。</li>
+      <li><strong>完善眼神互动分析：</strong>从摄像头采样和头部朝向等基础能力出发，进一步判断演讲者是否持续面向观众、是否频繁低头或偏离互动区域，并将结果关联到演讲时间线。</li>
+      <li><strong>加入演示文件支持：</strong>支持上传 PDF 等常见演示文件，提取页面内容并建立演示页面与语音时间线之间的对应关系。</li>
+      <li><strong>实现情境化反馈并进行用户试用：</strong>结合当前页面、演讲内容和表达状态，在适当时机提供建议；邀请学生试用，依据他们的理解和反馈改进产品。</li>
+    </ol>
+
+    <h3>16. 项目将如何评估进展中的成功？</h3>
+    <ul>
+      <li><strong>分析质量：</strong>检查语音事件定位和回放是否准确；将眼神互动分析与人工标注样本对比；请评审者判断建议是否与演示页面和演讲内容相关。</li>
+      <li><strong>使用体验：</strong>观察用户能否顺利开始练习、理解反馈，并根据反馈完成调整或再次练习。</li>
+      <li><strong>练习价值：</strong>比较用户多次练习中的个人表现变化，例如填充词、停顿、低头和语速等趋势。指标用于帮助用户与自己的过往表现比较，不用于给用户排名。</li>
+    </ul>
+
+    <h2 class="part">Challenges（挑战）</h2>
+    <h3>17. 目前遇到过哪些挑战？团队如何应对？</h3>
+    <p>一个实际挑战是浏览器录音的格式和质量并不一致，而语音分析需要稳定的音频输入；此外，自动语音识别有时会漏掉填充词或口语停顿。我们将录音和上传音频统一转换为标准 WAV，再进入分析流程，并通过保留词级时间戳来支持停顿检测、事件定位与回放。对于识别模型漏掉的口语特征，我们会结合规则分析与人工可回放证据呈现结果，并把识别准确度作为持续优化项。</p>
+
+    <h3>18. 未来可能遇到哪些挑战？团队打算如何克服？</h3>
+    <ul>
+      <li><strong>可靠判断眼神互动：</strong>摄像头测得的头部方向不一定等于真实眼神方向；光线、眼镜、摄像头位置和用户姿势也会影响结果。我们计划先建立清晰、可解释的指标，并用不同设备和人工标注样本反复校准；摄像头不可用时保留语音练习模式。</li>
+      <li><strong>理解演示文件内容：</strong>页面可能包含文字、图表、图片或复杂排版。我们会先支持常见 PDF 页面提取，再逐步处理扫描页面和图表等复杂内容，并对上传格式和文件大小设置明确限制。</li>
+      <li><strong>同步页面、语音和现场表现并生成相关建议：</strong>系统需要知道演讲者正在讲哪一页，并避免建议脱离演示内容。我们计划将页面切换、语音时间戳和视觉分析结果放在同一时间线上；反馈按页面或自然停顿组织，并要求建议能对应到具体页面或演讲片段，减少无依据的生成内容。</li>
+    </ul>
+
+    <h2 class="part">Resources（资源）</h2>
+    <h3>19. 项目目前使用了哪些资源？它们如何帮助项目推进？</h3>
+    <p>项目使用 React、TypeScript 和 Vite 构建前端，使用 Python 和 FastAPI 提供后端接口。语音识别支持本地 Whisper，也预留了云端识别接口；语音事件由规则分析处理，语言模型用于生成更完整的教练反馈。源码中还使用 MediaPipe 进行基础摄像头数据采样和人脸关键点处理，为后续视觉分析提供技术基础。前后端自动化测试帮助我们检查录音转换、分析流程和复盘界面的稳定性。</p>
+
+    <h3>20. 目前还缺少哪些资源？</h3>
+    <p>下一阶段需要更多样的演讲测试录音和演示文件，覆盖不同口音、语速、录音环境、设备和页面类型；也需要邀请目标学生参与试用，并取得适当授权。对于眼神分析，我们需要人工标注样本用于校准；对于附件解析，需要评估适合处理 PDF 页面、扫描图像和图表的工具。隐私与数据处理方面，也需要持续完善用户授权、保存期限和删除方式的说明。</p>
+
+    <h2 class="part">Learnings（学习与反思）</h2>
+    <h3>21. 到目前为止，团队有哪些重要收获？</h3>
+    <p>我们发现，演讲分析的价值不只是生成分数或列出问题，还要让用户能找到问题发生的具体时刻、回听原始表达，并理解下一步如何练习。技术上，语音识别的误差会影响后续分析，因此需要把转写、时间戳、规则检测和回放作为一个整体来验证。产品上，反馈应当具体、可核对，并帮助用户改善自己的表现，而不是给用户贴标签。</p>
+
+    <h3>22. 自项目开始以来，团队对问题或方案的理解有哪些变化？</h3>
+    <p>项目最初主要聚焦于从录音中找出演讲里的填充词、停顿和重复表达。随着原型推进，我们逐渐把问题理解为：演讲者需要在接近真实展示的场景中，同时练习内容呈现、现场表达和观众互动。因此，elo 的后续方向将从语音复盘拓展到眼神互动分析与演示文件支持，让反馈能结合“讲了什么、正在展示什么、当时如何表达”。</p>
+
+    <h3>23. 团队还希望补充哪些问题或意见？</h3>
+    <p>elo 对应 Hack4SDG 的 Track 4：Future Work &amp; Enterprises，关注如何利用 AI 帮助学生发展学习与未来工作所需的表达能力。产品将保留不使用摄像头也能完成语音练习的路径；启用摄像头时，应清楚说明用途并让用户主动选择。当前源码中的摄像头画面在本地分析，分析所需的摘要数据会随会话提交；录音则会上传至服务端进行处理。后续我们会继续完善数据告知与管理方式，并确保 AI 反馈始终作为练习辅助，而非对用户能力或情绪的定论。</p>
+
+    <div class="sources">
+      <strong>参考链接</strong>
+      <ul>
+        <li><a href="https://www.hack4sdg.com/2026-roadmap/interim-report-2026/">Hack4SDG Interim Report 问题与提交要求</a></li>
+        <li><a href="https://www.hack4sdg.com/thematic-tracks/">Hack4SDG Thematic Tracks — Track 4: Future Work &amp; Enterprises</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="version" lang="en">
+    <h2>English Version</h2>
+
+    <h2 class="part">Progress</h2>
+    <h3>13. What have you achieved so far?</h3>
+    <p>We have completed a public-speaking voice-analysis prototype. Users can record a speech and receive a transcript and review that identify fillers, pauses, repeated expressions, and speaking pace. Timestamps let users locate and replay specific moments. The prototype also has a basic flow for organising feedback by speaking scenario. The project repository includes automated frontend and backend tests to support ongoing validation of the analysis and review flow.</p>
+
+    <h3>14. What part of your project are you currently working on?</h3>
+    <p>Our current focus is improving the public-speaking voice-analysis experience and planning the transition from analysing speech alone to understanding the full presentation context. The next stage will focus on eye-contact analysis, presentation-file upload and parsing, and feedback that connects presentation content and progress with the speaker’s state.</p>
+
+    <h3>15. What are your immediate next steps or milestones?</h3>
+    <ol>
+      <li><strong>Strengthen the voice-analysis foundation:</strong> Assemble a set of representative speech recordings and review transcription, pause and filler detection, and timestamped playback under different audio conditions.</li>
+      <li><strong>Develop eye-contact analysis:</strong> Build on basic camera sampling and head-orientation capabilities to assess whether a speaker is facing the audience, frequently looking down, or turning away from the interaction area, and align these results with the speech timeline.</li>
+      <li><strong>Add presentation-file support:</strong> Support common presentation files such as PDFs, extract page content, and map presentation pages to the speech timeline.</li>
+      <li><strong>Deliver contextual feedback and run user trials:</strong> Combine the current slide, speech content, and delivery state to provide suggestions at appropriate moments. Invite students to try the product and use their feedback to refine it.</li>
+    </ol>
+
+    <h3>16. How will you evaluate the success of your project as it progresses?</h3>
+    <ul>
+      <li><strong>Analysis quality:</strong> Check the accuracy of speech-event locations and playback; compare eye-contact analysis with manually labelled samples; and ask reviewers whether suggestions are relevant to the presentation page and speech content.</li>
+      <li><strong>Usability:</strong> Observe whether users can start a practice session smoothly, understand the feedback, and make an adjustment or practise again.</li>
+      <li><strong>Practice value:</strong> Compare each user’s own performance across sessions, including trends in fillers, pauses, looking down, and speaking pace. These measures are for personal progress, not ranking users.</li>
+    </ul>
+
+    <h2 class="part">Challenges</h2>
+    <h3>17. What challenges or obstacles have you encountered so far? How did you address them?</h3>
+    <p>One practical challenge is that browser recordings can vary in format and quality, while speech analysis needs consistent audio input. Automatic speech recognition can also miss fillers or conversational pauses. We convert both recorded and uploaded audio to standard WAV before analysis, and preserve word-level timestamps to support pause detection, event location, and replay. For spoken features that a recognition model misses, we combine rule-based analysis with replayable evidence and continue to treat recognition accuracy as an area for improvement.</p>
+
+    <h3>18. Do you foresee any potential challenges in the upcoming stages? How do you intend to overcome them?</h3>
+    <ul>
+      <li><strong>Assessing eye contact reliably:</strong> Head direction detected by a camera does not always equal actual gaze, and lighting, glasses, camera placement, and posture can affect results. We will begin with clear, explainable measures and calibrate them against manually labelled samples across different devices. Voice-only practice will remain available when a camera cannot be used.</li>
+      <li><strong>Understanding presentation files:</strong> Slides may contain text, charts, images, or complex layouts. We will start with extracting content from common PDF pages, then extend support to scanned pages and more complex charts, with clear limits on file formats and size.</li>
+      <li><strong>Synchronising slides, speech, and delivery to produce relevant suggestions:</strong> The system needs to identify which page the speaker is presenting and keep suggestions grounded in that content. We plan to align slide changes, speech timestamps, and visual-analysis results on one timeline. Feedback will be organised by slide or natural pauses and tied to a specific slide or speech segment to reduce unsupported suggestions.</li>
+    </ul>
+
+    <h2 class="part">Resources</h2>
+    <h3>19. What resources have you used so far, and how have they contributed to your progress?</h3>
+    <p>The frontend is built with React, TypeScript, and Vite, while the backend uses Python and FastAPI. Speech recognition supports local Whisper and has an optional cloud-recognition interface. Rule-based analysis detects speech events, while a language model can generate more complete coaching feedback. The source code also uses MediaPipe for basic camera sampling and face-landmark processing, providing a technical foundation for future visual analysis. Automated frontend and backend tests help us check audio conversion, analysis flows, and review-interface reliability.</p>
+
+    <h3>20. Are there any resources that you need but currently lack?</h3>
+    <p>The next stage needs a more diverse set of speech recordings and presentation files covering different accents, speaking rates, recording environments, devices, and slide types. We also need target students to participate in trials with appropriate consent. Eye-contact analysis will require manually labelled samples for calibration. For attachment parsing, we need to evaluate tools for PDF pages, scanned images, and charts. We will also continue improving user-facing information about consent, data retention, and deletion.</p>
+
+    <h2 class="part">Learnings</h2>
+    <h3>21. What have you learned so far?</h3>
+    <p>We have learned that useful speech analysis needs to do more than produce a score or list of issues: users should be able to find the exact moment, replay what they said, and understand how to practise next. Technically, speech-recognition errors affect downstream analysis, so transcription, timestamps, rule-based detection, and replay need to be validated as one flow. From a product perspective, feedback should be specific, verifiable, and supportive of improvement rather than labelling the user.</p>
+
+    <h3>22. How has your understanding of the problem or solution evolved since you started?</h3>
+    <p>The project initially focused on finding fillers, pauses, and repeated expressions in recordings. As the prototype developed, we came to understand the need as broader: speakers need to practise content delivery, stage presence, and audience interaction in an environment close to a real presentation. elo’s next direction therefore extends voice review with eye-contact analysis and presentation-file support, connecting what the user said, what they were presenting, and how they delivered it.</p>
+
+    <h3>23. What other issues or comments does your team want to raise?</h3>
+    <p>elo aligns with Hack4SDG Track 4: Future Work &amp; Enterprises by exploring how AI can help students build communication skills for learning and future work. Users will retain a voice-only practice option. When the camera is enabled, its purpose should be clearly explained and its use should remain optional. In the current source code, camera frames are analysed locally, while summary data needed for analysis is submitted with the session; audio is uploaded to the server for processing. We will continue improving data-use and management information and ensure that AI feedback remains practice support rather than a definitive judgment of users’ abilities or emotions.</p>
+
+    <div class="sources">
+      <strong>References</strong>
+      <ul>
+        <li><a href="https://www.hack4sdg.com/2026-roadmap/interim-report-2026/">Hack4SDG Interim Report questions and requirements</a></li>
+        <li><a href="https://www.hack4sdg.com/thematic-tracks/">Hack4SDG Thematic Tracks — Track 4: Future Work &amp; Enterprises</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>elo Interim Report — Problem, Scope & Proposed Solution</title>
+  <style>
+    :root { color-scheme: light; --ink:#1c2330; --muted:#566174; --line:#dce2eb; --accent:#155eef; --wash:#f5f7fb; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:var(--wash); color:var(--ink); font:16px/1.7 system-ui,-apple-system,"Segoe UI",sans-serif; }
+    main { max-width:960px; margin:40px auto; padding:0 24px 56px; }
+    header { padding:34px 36px; background:#102a56; color:white; border-radius:18px; margin-bottom:24px; }
+    header p { margin:8px 0 0; color:#d7e3ff; }
+    section.version { background:white; border:1px solid var(--line); border-radius:18px; padding:32px 36px; margin:24px 0; }
+    h1,h2,h3 { line-height:1.3; }
+    h1 { margin:0; font-size:1.8rem; }
+    h2 { margin:0 0 24px; padding-bottom:14px; border-bottom:2px solid var(--line); font-size:1.5rem; }
+    h3 { margin:28px 0 8px; font-size:1.08rem; }
+    p { margin:8px 0 14px; }
+    a { color:var(--accent); text-decoration-thickness:1px; text-underline-offset:3px; }
+    .note { background:#f0f5ff; border-left:4px solid var(--accent); padding:12px 16px; margin:16px 0; }
+    .sources { margin-top:28px; padding-top:18px; border-top:1px solid var(--line); color:var(--muted); font-size:.94rem; }
+    .sources li { margin:4px 0; }
+    @media print { body { background:white; } main { margin:0 auto; max-width:none; } section.version { break-before:page; border:0; padding:18px 0; } header { background:#102a56 !important; print-color-adjust:exact; } a { color:inherit; } }
+  </style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>elo · Interim Report</h1>
+    <p>Problem and Scope · Proposed Solution<br>中文与 English 双语版本</p>
+  </header>
+
+  <section class="version" lang="zh-CN">
+    <h2>中文版</h2>
+    <h2>第一部分：Problem and Scope（问题与范围）</h2>
+
+    <h3>1. 项目针对什么具体问题或痛点？</h3>
+    <p>在 AI 深刻改变学习与工作的今天，<strong>能否清晰表达观点、展示成果并与听众有效沟通，正成为学生参与学习、展现能力和迈向未来职场的重要能力</strong>。然而，许多学生需要面对课堂展示、学术报告、竞赛演讲和求职汇报，却缺少持续、个性化且负担得起的演讲练习与反馈。传统指导往往受时间、师资和练习机会限制；独自对着讲稿反复练习，也难以发现自己何时低头看稿、失去眼神互动，或表达状态与演示内容脱节。</p>
+    <p>这不只是“讲得好不好”的问题：当学生缺乏练习机会和有效反馈，他们展示知识、争取机会、参与未来工作与创新活动的能力也可能受到影响。<strong>让更多学生获得接近个人教练的演讲练习支持，是提升学习与就业准备公平性的一项实际需求。</strong></p>
+    <p>elo 通过虚拟演讲环境，将演示文件与演讲者的现场状态结合起来，帮助用户练习如何呈现内容、与观众互动，并在关键时刻调整表达。项目呼应 Hack4SDG 的 <strong>Track 4：Future Work &amp; Enterprises</strong>，致力于运用 AI 支持学生在快速变化的学习与工作环境中成长，并让高质量的表达训练更易获得。</p>
+
+    <h3>2. 团队做了哪些研究来进一步了解问题？</h3>
+    <p>团队梳理了演讲练习、表达分析和演示辅助产品，并据此确定 elo 的产品方向。现有产品已分别覆盖演讲反馈、眼神与面部表现分析、演示文件练习等能力。例如，Yoodli 提供身体语言和眼神相关反馈；ELSA Presentation Coach 支持上传 PDF 并围绕演示内容进行练习。</p>
+    <p>基于这类产品基础，elo 的设计重点是把<strong>虚拟演讲环境、演示文件和演讲者实时表现</strong>整合到同一段练习中，让反馈不仅说明演讲者“表现如何”，还能够结合当前演示内容指出“此刻可以如何调整”。目前团队已完成核心原型，后续将通过目标学生试用进一步收集需求和改进意见。</p>
+
+    <h3>3. 为什么这个问题重要？会影响哪些人？</h3>
+    <p>演讲不仅是把内容讲出来，也需要让观众跟上表达、理解重点并保持参与。课堂展示、学术报告和答辩中的眼神互动、表达节奏与现场状态，都会影响内容传递。elo 帮助演讲者在正式展示前反复练习，及时发现可以改进的表达环节。主要用户是准备课堂展示、学术演讲、竞赛演讲和答辩的学生；其他需要进行正式演讲或报告的人群也可以使用。</p>
+
+    <h3>4. 现有哪些解决方案？它们有哪些不足？</h3>
+    <p>用户目前可以通过教师或同伴点评、线下演讲训练，以及 AI 演讲和表达工具进行练习。这些方式为演讲者提供了有价值的指导。elo 进一步将练习场景、演示文件和演讲者状态结合：通过虚拟演讲环境观察眼神互动与神态，结合演示进度分析当下的表达状态，并提供与当前展示内容相关的建议。这样，用户可以在一次连续的模拟展示中练习内容与现场表达，而不是把演示材料和表达反馈分开处理。</p>
+
+    <h2>第二部分：Proposed Solution（拟议方案）</h2>
+
+    <h3>5. 项目的主要目标是什么？</h3>
+    <p>elo 是一个面向演讲练习的 AI 教练。用户可以进入虚拟演讲环境、上传演示文件并开始练习；系统结合演示内容与演讲者的实时状态，关注眼神互动、面部神态、低头看稿、语速和声音表现，并在练习过程中提供与当前展示环节相关的建议。练习结束后，用户还能查看和回放具体片段，形成“模拟展示—获得反馈—调整表达—再次练习”的闭环。</p>
+
+    <h3>6. 项目范围有哪些边界？哪些问题暂不处理？</h3>
+    <p>elo 聚焦正式展示前的模拟练习与表达提升。它不替代教师、演讲教练或专业评估，也不用于真实演讲或答辩中的隐蔽实时提词。系统反馈用于帮助用户练习，不对演讲者的情绪、自信或能力作绝对判断，也不承诺特定展示结果。</p>
+
+    <h3>7. 项目对问题和使用情境有哪些假设？</h3>
+    <p>我们认为，演讲者在接近真实展示的环境中练习，更容易发现单纯练稿时不易察觉的问题；结合演示文件和实时状态的反馈，也更容易转化为具体调整。产品假设用户会在练习时提供演示文件，并授权使用摄像头和麦克风。系统识别可能受光线、设备、姿势和录音质量影响，AI 建议也可能存在误差，因此反馈会作为练习辅助，供用户结合实际情境判断。</p>
+
+    <h3>8. 目标用户是谁？</h3>
+    <p>主要用户是准备课堂展示、学术 presentation、竞赛演讲和答辩的学生。需要准备项目汇报、工作演讲或其他正式展示的人群也适用。非英语母语者是潜在用户之一，但 elo 的核心定位是提升演讲场景中的内容呈现与现场表达，而非单纯英语学习。</p>
+
+    <h3>9. 谁是客户或付费方？</h3>
+    <p>目前 elo 处于产品开发和验证阶段，尚未确定付费客户或收费模式。当前主要服务学生个人。未来可拓展至高校、国际学院、语言中心和学生社团等教育机构，为学生提供演讲练习支持。</p>
+
+    <h3>10. 团队如何了解目标用户需求与偏好？是否测试过方案？</h3>
+    <p>团队通过产品梳理与竞品研究明确了演讲练习中“内容、场景和现场表现需要结合”的产品方向，并已完成录音复盘与摄像头表现分析等原型功能的技术验证。这些验证证明了核心分析流程可以运行。</p>
+    <p>下一阶段将邀请目标学生使用自己的演示文件，在虚拟演讲环境中完成练习，重点观察他们能否理解并应用针对当前展示内容和实时状态的建议，并收集他们对场景真实性、反馈方式、隐私说明和使用流程的意见。</p>
+
+    <div class="sources">
+      <strong>参考链接</strong>
+      <ul>
+        <li><a href="https://www.hack4sdg.com/thematic-tracks/">Hack4SDG Thematic Tracks — Track 4: Future Work &amp; Enterprises</a></li>
+        <li><a href="https://yoodli.ai/our-partnerships/yoodli-powered-by-google-cloud">Yoodli 官方产品介绍</a></li>
+        <li><a href="https://elsaspeak.com/en/news-events/presentation-coach">ELSA Presentation Coach 官方介绍</a></li>
+        <li><a href="https://www.hack4sdg.com/2026-roadmap/interim-report-2026/">Hack4SDG Interim Report 问题与提交要求</a></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="version" lang="en">
+    <h2>English Version</h2>
+    <h2>Part 1: Problem and Scope</h2>
+
+    <h3>1. What specific problem or pain point is your project addressing?</h3>
+    <p>As AI reshapes learning and work, <strong>the ability to communicate ideas clearly, present achievements, and engage an audience is becoming essential for students to participate in learning, demonstrate their capabilities, and prepare for the future workplace</strong>. Yet many students must deliver class presentations, academic talks, competition pitches, and career presentations without access to consistent, personalised, and affordable speaking practice and feedback. Traditional coaching is often limited by time, staffing, and practice opportunities. Rehearsing alone from a script also makes it difficult to notice when a speaker looks down to read, loses eye contact, or becomes disconnected from the material on screen.</p>
+    <p>This is more than a question of speaking well. When students lack opportunities to practise and receive useful feedback, their ability to demonstrate what they know, pursue opportunities, and participate in future work and innovation may also be affected. <strong>Making coach-like presentation practice accessible to more students is a practical step towards greater equity in learning and career preparation.</strong></p>
+    <p>elo brings presentation materials and a speaker’s live delivery together in a virtual presentation environment. It helps users practise how to present their content, engage an audience, and adjust their delivery at key moments. The project aligns with Hack4SDG’s <strong>Track 4: Future Work &amp; Enterprises</strong>, using AI to help students thrive in a changing learning and work environment and making high-quality communication practice more accessible.</p>
+
+    <h3>2. What research have you conducted to understand the problem better?</h3>
+    <p>The team reviewed products for speaking practice, delivery analysis, and presentation support to shape elo’s direction. Existing products provide capabilities such as speech feedback, eye-contact and facial-expression analysis, and presentation-material practice. For example, Yoodli describes feedback on body language and eye contact, while ELSA Presentation Coach supports PDF uploads and practice based on presentation materials.</p>
+    <p>Building on this landscape, elo focuses on bringing <strong>a virtual presentation environment, presentation materials, and the speaker’s live delivery</strong> together in one practice session. The feedback is designed to explain not only how the speaker is performing, but also how they can adjust in the context of the material they are presenting. The team has built a core prototype and will continue gathering feedback through trials with target students.</p>
+
+    <h3>3. Why is this problem significant, and who does it affect?</h3>
+    <p>Presenting is not simply about delivering information; speakers also need to help their audience follow the message, understand key points, and stay engaged. Eye contact, delivery pace, and stage presence can all affect how a class presentation, academic talk, or defence is received. elo helps speakers practise before the real event and identify specific aspects of their delivery to improve. The primary users are students preparing for class presentations, academic talks, competition pitches, and defences. Others preparing for formal talks or reports can also benefit.</p>
+
+    <h3>4. What existing solutions are available, and how do they fall short?</h3>
+    <p>People can practise with feedback from teachers or peers, attend in-person presentation training, or use AI tools for speech and delivery practice. These options provide valuable guidance. elo further connects the practice environment, presentation materials, and the speaker’s state: its virtual presentation setting is designed to observe eye contact and facial expression, relate delivery to presentation progress, and offer suggestions grounded in the material being presented. This lets users practise content and delivery together in one continuous simulated presentation.</p>
+
+    <h2>Part 2: Proposed Solution</h2>
+
+    <h3>5. What are the primary objectives of your project?</h3>
+    <p>elo is an AI coach for presentation practice. Users can enter a virtual presentation environment, upload their presentation materials, and rehearse. The system considers both the material and the speaker’s live state, including eye contact, facial expression, reading from notes, pace, and vocal delivery, and provides suggestions relevant to the current part of the presentation. After the session, users can review and replay specific moments, creating a cycle of simulated presentation, feedback, adjustment, and further practice.</p>
+
+    <h3>6. What are the boundaries of your project (what will the project not address)?</h3>
+    <p>elo focuses on simulated practice and delivery improvement before a formal presentation. It does not replace teachers, presentation coaches, or professional assessment, and it is not designed to provide covert prompts during a real presentation or defence. Its feedback supports practice; it does not make definitive judgments about a speaker’s emotions, confidence, or ability, nor guarantee a particular outcome.</p>
+
+    <h3>7. What assumptions are you making about the problem and its context?</h3>
+    <p>We believe that practising in an environment closer to a real presentation can help speakers notice issues that are difficult to identify when rehearsing from a script alone. Feedback that combines presentation materials and live delivery may also be easier to turn into concrete adjustments. The product assumes that users will provide presentation materials and grant camera and microphone access during practice. Recognition may be affected by lighting, devices, posture, and recording quality, and AI suggestions may be imperfect. Feedback is therefore intended as practice support for users to interpret in context.</p>
+
+    <h3>8. Who is your target audience or user base?</h3>
+    <p>The primary users are students preparing for class presentations, academic talks, competition pitches, and defences. People preparing project briefings, workplace talks, or other formal presentations may also benefit. Non-native English speakers are among the potential users, but elo’s core focus is presenting content and delivering it effectively in a presentation setting, rather than English learning alone.</p>
+
+    <h3>9. Who is your client (the group paying for the solution)?</h3>
+    <p>elo is currently in product development and validation, and no paying client or pricing model has been confirmed. The current product is primarily intended for individual students. Potential future partners include universities, international colleges, language centres, and student societies that want to support students’ presentation practice.</p>
+
+    <h3>10. How did you gather information about your target audience’s needs and preferences? Have you tested your solution?</h3>
+    <p>Product and competitor reviews helped the team identify the need to connect presentation content, practice context, and live delivery. The team has technically validated prototype features such as recording review and camera-based delivery analysis. These checks show that the core analysis flow can run.</p>
+    <p>Next, the team will invite target students to practise with their own presentation materials in the virtual environment. We will assess whether they understand and can apply suggestions tied to their current content and live delivery, and gather feedback on realism, feedback format, privacy information, and ease of use.</p>
+
+    <div class="sources">
+      <strong>References</strong>
+      <ul>
+        <li><a href="https://www.hack4sdg.com/thematic-tracks/">Hack4SDG Thematic Tracks — Track 4: Future Work &amp; Enterprises</a></li>
+        <li><a href="https://yoodli.ai/our-partnerships/yoodli-powered-by-google-cloud">Yoodli official product overview</a></li>
+        <li><a href="https://elsaspeak.com/en/news-events/presentation-coach">ELSA Presentation Coach official overview</a></li>
+        <li><a href="https://www.hack4sdg.com/2026-roadmap/interim-report-2026/">Hack4SDG Interim Report questions and requirements</a></li>
+      </ul>
+    </div>
+  </section>
+</main>
+</body>
+</html>
