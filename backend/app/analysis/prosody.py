@@ -55,15 +55,20 @@ def analyze_prosody(path: str) -> dict:
 
     monotone 判定：90/10 分位半音跨度 < 3（表达良好的演讲通常 4–12）。
     音频过短或有声帧不足时 monotone=None（证据不足，不妄下结论）。
+    文件不可读/非 PCM WAV（如现场录音误传 webm）时返回中性结果，绝不抛错。
     """
-    audio = load_wav_16k(path)
+    neutral = {"mean_hz": 0.0, "std_st": 0.0, "range_st": 0.0,
+               "voiced_ratio": 0.0, "monotone": None, "series": []}
+    try:
+        audio = load_wav_16k(path)
+    except Exception:
+        return neutral
     fl = int(_FRAME_S * 16000)
     hop = int(_HOP_S * 16000)
     total_frames = max(1, (len(audio) - fl) // hop + 1) if len(audio) >= fl else 0
 
     if len(audio) < 16000 * 0.6:
-        return {"mean_hz": 0.0, "std_st": 0.0, "range_st": 0.0,
-                "voiced_ratio": 0.0, "monotone": None, "series": []}
+        return {**neutral, "series": []}
 
     series = extract_pitch_series(audio)
     voiced_ratio = round(len(series) / total_frames, 3)

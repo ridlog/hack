@@ -124,7 +124,10 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                 gaze_raw = []  # 容错：时序格式坏就当没拍
         gaze = analyze_gaze(gaze_raw)
 
-        words = asr.transcribe(audio_path)
+        try:
+            words = asr.transcribe(audio_path)
+        except Exception as exc:
+            raise HTTPException(status_code=502, detail=f"转写失败，请稍后重试（{type(exc).__name__}）") from exc
         result = analyze(words, scenario=scenario)
         from app.analysis.prosody import analyze_prosody
 
