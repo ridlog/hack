@@ -9,7 +9,7 @@ Base URL：`http://127.0.0.1:8000` · 交互式文档：`/api/docs`（FastAPI �
 | 参数 | 位置 | 类型 | 说明 |
 |---|---|---|---|
 | `audio` | form-data file | WAV（必填） | 前端已统一编码为 16-bit PCM WAV；其他格式需自行解码 |
-| `question` | form-data text | string | 面试问题，默认 `Please introduce yourself briefly.`；进入 LLM 提示词与跟进问题生成 |
+| `question` | form-data text | string | 演讲/问题提示，默认 `Please introduce yourself briefly.`；进入 LLM 提示词与问题预演生成 |
 
 ```bash
 curl -X POST http://127.0.0.1:8000/api/sessions \
