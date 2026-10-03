@@ -315,3 +315,5 @@ blockquote {
   position: absolute; top: 0; bottom: 0; width: 2px;
   background: var(--amber); box-shadow: 0 0 6px rgba(242, 181, 68, 0.8);
 }
+.gaze-cell { display: flex; align-items: center; justify-content: center; }
+.cell-label { font-size: 11px; color: var(--text); font-weight: 600; }

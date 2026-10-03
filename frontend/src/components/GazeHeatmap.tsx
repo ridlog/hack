@@ -45,12 +45,22 @@ export default function GazeHeatmap(props: {
                 key={`${row}-${col}`}
                 className={`gaze-cell${isLive ? " live" : ""}${isSelected ? " picked" : ""}`}
                 title={`${cellName(row, col)} · ${dwell.toFixed(1)}s${dwell > 0 ? " · 点击回放" : ""}`}
+                style={{
+                  background:
+                    dwell > 0
+                      ? `rgba(${row === 2 ? "242, 112, 138" : "57, 211, 187"}, ${0.15 + 0.7 * intensity})`
+                      : undefined,
+                }}
                 onClick={() => {
                   if (grid.cells[row][col] <= 0) return;
                   onSeek(Math.max(0, grid.firstT[row][col] - 0.4));
                   setSelected({ row, col });
                 }}
-              />
+              >
+                {dwell > 0 && (
+                  <span className="cell-label mono">{Math.round((dwell / grid.total) * 100)}%</span>
+                )}
+              </button>
             );
           }),
         )}
