@@ -292,3 +292,26 @@ blockquote {
   border: 2px solid var(--border); border-top-color: var(--amber);
   animation: spin 0.9s linear infinite;
 }
+
+/* 眼神九宫格 + 联动时间条 */
+.gaze-wrap { display: flex; flex-direction: column; gap: 10px; }
+.gaze-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+  width: min(240px, 60%); margin: 0 auto;
+}
+.gaze-cell {
+  aspect-ratio: 1; border-radius: 8px; border: 1px solid var(--border);
+  cursor: pointer; padding: 0; transition: transform 0.15s ease, outline 0.15s ease;
+}
+.gaze-cell:hover { transform: scale(1.06); }
+.gaze-cell.live { outline: 2.5px solid var(--amber); outline-offset: 1px; }
+.gaze-cell.picked { outline: 2.5px solid var(--text); outline-offset: 1px; }
+.gaze-strip-wrap {
+  position: relative; height: 22px; border-radius: 8px; overflow: hidden;
+  background: var(--panel-2); border: 1px solid var(--border);
+}
+.gaze-seg { position: absolute; top: 0; bottom: 0; }
+.gaze-playhead {
+  position: absolute; top: 0; bottom: 0; width: 2px;
+  background: var(--amber); box-shadow: 0 0 6px rgba(242, 181, 68, 0.8);
+}

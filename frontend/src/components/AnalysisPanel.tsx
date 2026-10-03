@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { groupByToken, openerChips, pct } from "../lib/analysis";
 import { fmtTime } from "../lib/fmt";
 import type { MomentT, SessionT } from "../lib/api";
-import GazeStrip from "./GazeStrip";
+import GazeHeatmap from "./GazeHeatmap";
 import PitchChart from "./PitchChart";
 import RateChart from "./RateChart";
 import RateGauge from "./RateGauge";
@@ -162,8 +162,8 @@ export default function AnalysisPanel(props: {
             : "眼神很稳，保持。",
       body: (
         <div className="rate-body">
-          <div className="chart-title">扫视条带 · 青=居中 琥珀=两侧 玫红=低头 暗=出画</div>
-          <GazeStrip points={props.session.gaze_series} duration={stats.duration_s || 1} />
+          <div className="chart-title">九宫格=停留热度（下排=低头）· 条带=时间线 · 点格子跳到那一刻</div>
+          <GazeHeatmap points={props.session.gaze_series} duration={stats.duration_s || 1} currentTime={props.currentTime} onSeek={props.onSeek} />
         </div>
       ),
     });
