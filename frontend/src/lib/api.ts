@@ -158,5 +158,8 @@ export async function login(username: string, password: string): Promise<void> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ username, password }),
   });
-  if (!resp.ok) throw new Error(resp.status === 401 ? "账号或密码错误" : `登录失败 (${resp.status})`);
+  if (!resp.ok) {
+    const detail = await resp.json().then((d) => d?.detail).catch(() => null);
+    throw new Error(detail ?? (resp.status === 401 ? "账号或密码错误" : `登录失败 (${resp.status})`));
+  }
 }

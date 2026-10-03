@@ -10,6 +10,7 @@ import json
 import os
 import secrets
 import threading
+import time
 import uuid
 
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
@@ -56,6 +57,9 @@ class BetaGateMiddleware(BaseHTTPMiddleware):
         return await call_next(request)
 
 
+_LLM_SLOTS = threading.BoundedSemaphore(3)
+
+
 def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     load_env()  # backend/.env（若有）：本机私密配置，shell 已有变量优先
     store = SessionStore(os.path.abspath(data_dir or os.environ.get("ELO_DATA_DIR") or _DEFAULT_DATA))
@@ -73,13 +77,23 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         app.add_middleware(BetaGateMiddleware)
     app.add_middleware(SessionMiddleware, secret_key=os.environ.get("ELO_SECRET") or secrets.token_hex(32))
 
+    login_failures: dict[str, list[float]] = {}
+
     @app.post("/api/login")
     def login(body: LoginIn, request: Request):
         if not beta_enabled:
             return {"ok": True}
+        ip = request.client.host if request.client else "?"
+        now = time.monotonic()
+        attempts = [ts for ts in login_failures.get(ip, []) if now - ts < 600]
+        login_failures[ip] = attempts
+        if len(attempts) >= 5:
+            raise HTTPException(status_code=429, detail="尝试次数过多，请 10 分钟后再试")
         if body.username == beta_user and body.password == beta_password:
+            login_failures.pop(ip, None)
             request.session["beta"] = "ok"
             return {"ok": True}
+        attempts.append(now)
         raise HTTPException(status_code=401, detail="账号或密码错误")
 
     @app.post("/api/logout")
@@ -99,7 +113,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         return {"ok": True, "asr": asr.model_name}
 
     @app.post("/api/sessions")
-    async def create_session(
+    def create_session(
         audio: UploadFile = File(...),
         question: str = Form(default="Please introduce yourself briefly."),
         scenario: str = Form(default="interview"),
@@ -107,7 +121,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     ):
         if scenario not in ("interview", "speech"):
             raise HTTPException(status_code=422, detail="scenario 必须是 interview 或 speech")
-        audio_bytes = await audio.read()
+        audio_bytes = audio.file.read()
         sid = uuid.uuid4().hex[:12]
         audio_path = os.path.join(store.root, f"{sid}.wav")
         with open(audio_path, "wb") as f:
@@ -192,18 +206,28 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         # 若线程先于初始保存完成，更新会被初始保存覆盖（真实踩过的竞态）。
         store.save(session.model_dump(mode="json"), audio_bytes)
 
+        # 磁盘保留策略：会话/音频只留最近 N 条且不超龄（磁盘有限的 VPS 上防止慢性膨胀）
+        try:
+            store.retention(
+                max_keep=int(os.environ.get("ELO_MAX_SESSIONS", "300")),
+                max_age_days=float(os.environ.get("ELO_RETENTION_DAYS", "14")),
+            )
+        except OSError:
+            pass
+
         if pending:
 
             def _finish_deep_coach():
                 try:
-                    final = coach.coach(
-                        question=question,
-                        sentences=result.sentences,
-                        stats=result.stats,
-                        moments=result.moments,
-                        scenario=scenario,
-                        gaze=gaze["summary"],
-                    )
+                    with _LLM_SLOTS:
+                        final = coach.coach(
+                            question=question,
+                            sentences=result.sentences,
+                            stats=result.stats,
+                            moments=result.moments,
+                            scenario=scenario,
+                            gaze=gaze["summary"],
+                        )
                 except Exception:
                     final = report  # LLM 失败保留规则点评兜底
                 data = store.get(sid)

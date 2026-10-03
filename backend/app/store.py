@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import time
 
 
 class SessionStore:
@@ -56,3 +57,28 @@ class SessionStore:
             )
         items.sort(key=lambda x: x["created_at"], reverse=True)
         return items
+
+    def retention(self, max_keep: int, max_age_days: float) -> int:
+        """删除超龄与超额的会话（JSON+音频成对），返回删除数。按文件修改时间判断新旧。"""
+        entries = []
+        for f in os.listdir(self.root):
+            if not f.endswith(".json"):
+                continue
+            path = os.path.join(self.root, f)
+            entries.append((os.path.getmtime(path), f[:-5]))
+        entries.sort(reverse=True)  # 新的在前
+
+        cutoff = time.time() - max_age_days * 86400
+        removed = 0
+        for rank, (mtime, sid) in enumerate(entries):
+            if rank < max_keep and mtime >= cutoff:
+                continue
+            for ext in (".json", ".wav"):
+                path = os.path.join(self.root, sid + ext)
+                if os.path.exists(path):
+                    try:
+                        os.remove(path)
+                    except OSError:
+                        pass
+            removed += 1
+        return removed
