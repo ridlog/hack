@@ -6,7 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import BaseModel
 
-MomentType = Literal["filler", "elongation", "weak", "pause", "repeat", "opener", "crutch"]
+MomentType = Literal["filler", "elongation", "weak", "pause", "repeat", "opener", "crutch", "gaze"]
 
 
 class Word(BaseModel):
@@ -54,6 +54,25 @@ class ProsodyOut(BaseModel):
     range_st: float
     voiced_ratio: float
     monotone: Optional[bool]
+
+
+class GazeOut(BaseModel):
+    """眼神与表情汇总（时序在本机分析，仅回传汇总与时序精简版）。"""
+
+    note_ratio: float
+    zones: dict[str, float]
+    coverage: int
+    fixed_ratio: float
+    smile_mean: float
+    samples: int
+
+
+class GazePoint(BaseModel):
+    t: float
+    pitch: float
+    yaw: float
+    smile: float
+    face: bool
 
 
 class Stats(BaseModel):
@@ -106,6 +125,8 @@ class SessionOut(BaseModel):
     rate_series: list[RatePoint]
     prosody: ProsodyOut
     pitch_series: list[PitchPoint]
+    gaze: Optional[GazeOut] = None
+    gaze_series: list[GazePoint] = []
     coach: CoachReport
     coach_pending: bool = False  # True = 深度点评后台生成中，当前为规则点评
     asr_model: str

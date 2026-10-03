@@ -9,7 +9,7 @@ from typing import Optional, Protocol
 
 import httpx
 
-from app.schemas import CoachReport, GrowthCard, Moment, Sentence, Stats, StrengthCard
+from app.schemas import CoachReport, GazeOut, GrowthCard, Moment, Sentence, Stats, StrengthCard
 
 _WEAK_ENDINGS = re.compile(r"\b(yeah+|yep+|that's all|i don't think|whatever|okay|ok+)\b", re.I)
 _INTRO_HINT = re.compile(r"introduc|yourself|自我|介绍", re.I)
@@ -33,7 +33,8 @@ _SPEECH_FOLLOWUPS = [
 
 class CoachClient(Protocol):
     def coach(self, question: str, sentences: list[Sentence], stats: Stats | None,
-              moments: list[Moment] | None, scenario: str = "interview") -> CoachReport: ...
+              moments: list[Moment] | None, scenario: str = "interview",
+              gaze: "GazeOut | None" = None) -> CoachReport: ...
 
 
 def _quote_sentence(sentences: list[Sentence], moment: Moment) -> str:
@@ -49,7 +50,8 @@ class HeuristicCoach:
     slow = False  # 同步完成，无需后台生成
 
     def coach(self, question: str, sentences: list[Sentence], stats: Stats,
-              moments: list[Moment] | None = None, scenario: str = "interview") -> CoachReport:
+              moments: list[Moment] | None = None, scenario: str = "interview",
+              gaze: GazeOut | None = None) -> CoachReport:
         moments = moments or []
         return CoachReport(
             source="heuristic",
@@ -68,7 +70,7 @@ class HeuristicCoach:
             StrengthCard(
                 quote_en=longest.text,
                 quote_time=round(longest.start, 2),
-                why_zh="这是全场信息量最大的一句，句子结构完整、一次说清，可以作为你表达质量的基线。",
+                why_zh="全场信息量最大的一句，说得很完整。",
             )
         )
         if 95 <= stats.net_wpm <= 175:
@@ -76,7 +78,7 @@ class HeuristicCoach:
                 StrengthCard(
                     quote_en=longest.text,
                     quote_time=round(longest.start, 2),
-                    why_zh=f"净语速约 {stats.net_wpm:.0f} 词/分钟，处于面试表达的舒适区，面试官跟得上你的节奏。",
+                    why_zh=f"净语速 {stats.net_wpm:.0f} 词/分钟，很舒适。",
                 )
             )
         if stats.filler_count == 0 and stats.word_count >= 10:
@@ -84,7 +86,7 @@ class HeuristicCoach:
                 StrengthCard(
                     quote_en=sentences[0].text,
                     quote_time=round(sentences[0].start, 2),
-                    why_zh="整段回答没有检出纯填充词，表达很干净。",
+                    why_zh="没有填充词，很干净。",
                 )
             )
         return cards[:3]
@@ -98,7 +100,7 @@ class HeuristicCoach:
                     GrowthCard(
                         quote_en=last.text,
                         quote_time=round(last.start, 2),
-                        why_zh="结尾收得仓促，语气词收尾会让最后的印象打折扣。",
+                        why_zh="结尾仓促，语气词收尾。",
                         fix_en="That's a quick snapshot of who I am — happy to dive deeper into any part.",
                         fix_zh="用一句明确的收束句替代语气词结尾。",
                     )
@@ -110,8 +112,8 @@ class HeuristicCoach:
                         GrowthCard(
                             quote_en=_quote_sentence(sentences, m),
                             quote_time=round(m.start, 2),
-                            why_zh=f"{m.detail}，句式显得单一，面试官会注意到这种重复。",
-                            fix_en="Vary your openers: try 'Additionally…', 'On top of that…' or 'What's more…'.",
+                            why_zh=f"{m.detail}，句式单一。",
+                            fix_en="Vary your openers: 'Additionally…', 'What's more…'.",
                             fix_zh="换用不同的承接词开启句子。",
                         )
                     )
@@ -123,7 +125,7 @@ class HeuristicCoach:
                         GrowthCard(
                             quote_en=_quote_sentence(sentences, m),
                             quote_time=round(m.start, 2),
-                            why_zh=f"{m.detail}，过度依赖同一个词会让表达显得单调。",
+                            why_zh=f"{m.detail}，同一个词用太多次。",
                             fix_en="Swap in alternatives or restructure the sentence.",
                             fix_zh="尝试替换说法或重组句子。",
                         )
@@ -137,7 +139,7 @@ class HeuristicCoach:
                     GrowthCard(
                         quote_en=_quote_sentence(sentences, worst),
                         quote_time=round(worst.start, 2),
-                        why_zh=f"这里出现了 {worst.duration:.1f} 秒的停顿，思路中断的感觉很明显。",
+                        why_zh=f"这里停了 {worst.duration:.1f} 秒。",
                         fix_en="Use a bridge phrase to buy time: 'Let me put it this way…'.",
                         fix_zh="用过渡句争取思考时间，而不是沉默。",
                     )
@@ -149,7 +151,7 @@ class HeuristicCoach:
                         GrowthCard(
                             quote_en=_quote_sentence(sentences, m),
                             quote_time=round(m.start, 2),
-                            why_zh=f"{m.detail}，同词连用会放大紧张感。",
+                            why_zh=f"{m.detail}，同词连用放大紧张感。",
                             fix_en="Pause, breathe, then say the sentence once, slowly.",
                             fix_zh="停顿呼吸后放慢说一遍即可。",
                         )
@@ -194,14 +196,14 @@ _SYSTEM_PROMPT_BASE = """你是一位面向中文母语者的英文表达教练�
 }
 硬性要求：
 1. quote_en 必须逐字来自给出的转写原文，禁止编造；
-2. why_zh / fix_zh / summary_zh 用简体中文；fix_en 用自然的英文；
+2. why_zh / fix_zh / summary_zh 用简体中文，why_zh 每条不超过 25 字，直说问题，不铺垫；
 3. 优先指出影响最大的问题，最多 4 条 growth_areas；
 4. 只输出 JSON，不要多余文字。
 """
 
 _RUBRICS = {
-    "interview": "\n本场景是【求职面试】：回答应紧扣问题、简洁有结构（如 STAR）。句式重复与弱化词（like/you know）是明确的减分项。\n",
-    "speech": "\n本场景是【公众演讲】：按 开场钩子(hook) → 主体 → 收尾(call-to-action) 评估结构。注意：句首重复可能是排比修辞(anaphora)、关键论点后的停顿是修辞技巧——这些默认是加分项，只有明显失控才提醒。重点批评：语气单调(monotone)、开场无力、结尾没有行动号召。follow_ups 给观众可能提的问题。\n",
+    "interview": "\n本场景是【求职面试】：回答应紧扣问题、简洁有结构（如 STAR）。句式重复与弱化词（like/you know）是明确的减分项。gaze 数据里 note_ratio 高=面试中低头看稿，同样减分。\n",
+    "speech": "\n本场景是【公众演讲】：按 开场钩子(hook) → 主体 → 收尾(call-to-action) 评估结构。注意：句首重复可能是排比修辞(anaphora)、关键论点后的停顿是修辞技巧——这些默认是加分项，只有明显失控才提醒。重点批评：语气单调(monotone)、开场无力、结尾没有行动号召。gaze 数据里 note_ratio 高=依赖稿件，coverage 低=缺少与听众的视线交流，fixed_ratio 高=死盯一处。follow_ups 给观众可能提的问题。\n",
 }
 
 
@@ -228,12 +230,13 @@ class LLMCoach:
         )
 
     def coach(self, question: str, sentences: list[Sentence], stats: Stats | None,
-              moments: list[Moment] | None = None, scenario: str = "interview") -> CoachReport:
+              moments: list[Moment] | None = None, scenario: str = "interview",
+              gaze: GazeOut | None = None) -> CoachReport:
         payload = {
             "model": self.model,
             "messages": [
                 {"role": "system", "content": _system_prompt(scenario)},
-                {"role": "user", "content": _user_prompt(question, sentences, stats, scenario)},
+                {"role": "user", "content": _user_prompt(question, sentences, stats, scenario, gaze)},
             ],
         }
         try:
@@ -247,9 +250,10 @@ class LLMCoach:
 
 
 def _user_prompt(question: str, sentences: list[Sentence], stats: Stats | None,
-                 scenario: str = "interview") -> str:
+                 scenario: str = "interview", gaze: GazeOut | None = None) -> str:
     body = {
         "scenario": scenario,
+        "gaze": gaze.model_dump() if gaze else None,
         "question": question,
         "stats": stats.model_dump() if stats else None,
         "sentences": [

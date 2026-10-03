@@ -22,7 +22,7 @@ class FakeASR:
 
 
 class FakeCoach:
-    def coach(self, question, sentences, stats, moments, scenario="interview"):
+    def coach(self, question, sentences, stats, moments, scenario="interview", gaze=None):
         from app.schemas import CoachReport
 
         return CoachReport(

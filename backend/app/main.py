@@ -6,6 +6,7 @@
 from __future__ import annotations
 
 import datetime
+import json
 import os
 import secrets
 import threading
@@ -23,7 +24,7 @@ from app.analysis.engine import analyze
 from app.asr import get_asr
 from app.config import load_env
 from app.llm import HeuristicCoach, build_coach
-from app.schemas import PitchPoint, ProsodyOut, SessionOut
+from app.schemas import GazePoint, PitchPoint, ProsodyOut, SessionOut
 from app.store import SessionStore
 
 _DEFAULT_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
@@ -102,6 +103,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         audio: UploadFile = File(...),
         question: str = Form(default="Please introduce yourself briefly."),
         scenario: str = Form(default="interview"),
+        gaze: str = Form(default=""),
     ):
         if scenario not in ("interview", "speech"):
             raise HTTPException(status_code=422, detail="scenario 必须是 interview 或 speech")
@@ -110,6 +112,17 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         audio_path = os.path.join(store.root, f"{sid}.wav")
         with open(audio_path, "wb") as f:
             f.write(audio_bytes)
+
+        from app.analysis.gaze import analyze_gaze
+
+        gaze_raw: list[dict] = []
+        if gaze:
+            try:
+                parsed = json.loads(gaze)
+                gaze_raw = parsed if isinstance(parsed, list) else []
+            except ValueError:
+                gaze_raw = []  # 容错：时序格式坏就当没拍
+        gaze = analyze_gaze(gaze_raw)
 
         words = asr.transcribe(audio_path)
         result = analyze(words, scenario=scenario)
@@ -136,6 +149,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                     stats=result.stats,
                     moments=result.moments,
                     scenario=scenario,
+                    gaze=gaze["summary"],
                 )
             except Exception:
                 report = heuristic.coach(
@@ -144,6 +158,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                     stats=result.stats,
                     moments=result.moments,
                     scenario=scenario,
+                    gaze=gaze["summary"],
                 )
             pending = False
 
@@ -160,6 +175,8 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
             rate_series=result.rate_series,
             prosody=ProsodyOut(**{k: v for k, v in prosody.items() if k != "series"}),
             pitch_series=[PitchPoint(**p) for p in prosody["series"]],
+            gaze=gaze["summary"],
+            gaze_series=[GazePoint(**s) for s in gaze["series"]],
             coach=report,
             coach_pending=pending,
             asr_model=asr.model_name,
@@ -178,6 +195,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
                         stats=result.stats,
                         moments=result.moments,
                         scenario=scenario,
+                        gaze=gaze["summary"],
                     )
                 except Exception:
                     final = report  # LLM 失败保留规则点评兜底
