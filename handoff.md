@@ -1,7 +1,7 @@
 # HANDOFF · 交接文档
 
 > 给下一位接手的开发者（或未来的自己）。目标：30 分钟内跑起来，30 分钟内理解全貌。
-> 最后更新：2026-10-04 · 测试 102(pytest) + 29(vitest) 全绿 · 已上线 elo.aicervending.com
+> 最后更新：2026-10-04 · 测试 110(pytest) + 63(vitest) 全绿 · 已上线 elo.aicervending.com
 
 ## -1. 要做什么功能？
 
@@ -18,6 +18,7 @@
 - **代码**：https://github.com/ridlog/hack （main 分支，每个功能一个 commit）
 - **LLM**：已接 OpenRouter GLM（`OPENAI_API_KEY` + `OPENAI_BASE_URL`），复盘页两阶段返回——
   转写与规则分析先出，深度点评后台生成自动替换；LLM 挂了自动回落规则引擎
+- **F1 / F2**：英文改写旁「跟读这句」可本机听示范、重录和三段对比；「练习历史」显示当前浏览器的四项趋势及本周口头禅。
 
 ## 1. 从零跑起来
 
@@ -41,8 +42,8 @@ cd ../frontend && npm install && npm run build
 ### 测试
 
 ```bash
-cd backend  && .venv/bin/python -m pytest -q     # 47 passed
-cd frontend && npm test                          # 14 passed
+cd backend  && .venv/bin/python -m pytest -q     # 110 passed
+cd frontend && npm test                          # 63 passed
 ```
 
 ### 冒烟（不依赖浏览器/麦克风）
@@ -155,9 +156,13 @@ P1 多用户时改队列 + SQLite。完整部署路径（VPS/Cloudflare Tunnel/P
 10. **AssemblyAI 参数**：`speech_models` 复数数组（单数已弃用）；`disfluencies` 是布尔值
     true；预录制模型线只有 universal-3-pro/2/3-5-pro（"3.6" 是流式版）；3-5-pro 仅 18 语种，
     中文/粤语阶段切回 universal-2
+11. **个人历史不是共享内测账号的全部记录**：身份预检 / 登录建立浏览器专属签名 Cookie，
+    新会话的 `_owner_id` 仅落盘，不回传。列表、详情、音频按归属隔离；旧无归属深链保留。
+    `ELO_SECRET` 必须保持稳定，否则已有 Cookie 无法验证。清除 Cookie 或换浏览器不会同步历史。
+12. **跟读与导航竞态**：重录只在本机内存，关闭面板必须停止自己申请的麦克风流并释放 Blob URL；
+    主音频和跟读互斥。录音 / 解码期间保持 busy，异步提交回调绑定发起页面的导航版本，避免旧上传抢回界面。
 
 ## 6. 下一步
 
-**按 `docs/FEATURES.md` 的 F1→F2→F3 顺序开工**（ Say-it-better → 历史+进步曲线 →
-一键开练），每个 F# 独立交付。F1 是全产品演示价值最高的单点。
+**F1、F2 已完成，下一项为 `docs/FEATURES.md` F3**（问题预演一键开练），每个 F# 独立交付。
 注：`docs/ROADMAP.md` 的旧任务卡已被 FEATURES.md 取代，以 FEATURES.md 为准。

@@ -1,0 +1,33 @@
+import { StrictMode } from "react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, expect, it, vi } from "vitest";
+import RecordView from "../src/components/RecordView";
+import { blobToWavBlob } from "../src/lib/audio";
+import { submitAudio } from "../src/lib/api";
+vi.mock("../src/lib/audio", () => ({ blobToWavBlob: vi.fn() }));
+vi.mock("../src/lib/api", () => ({ submitAudio: vi.fn() }));
+vi.mock("../src/lib/camera", () => ({ GazeCollector: vi.fn(), createFaceLandmarker: vi.fn(), detectToSample: vi.fn() }));
+afterEach(() => { cleanup(); vi.clearAllMocks(); });
+it("upload decoding stays busy and a departed screen never submits", async () => {
+  let finish!: (b: Blob) => void;
+  vi.mocked(blobToWavBlob).mockReturnValue(new Promise((r) => { finish = r; }));
+  const processing = vi.fn();
+  const capture = vi.fn();
+  const view = render(<StrictMode><RecordView onProcessing={processing} onReady={vi.fn()} onCaptureChange={capture} /></StrictMode>);
+  fireEvent.change(view.container.querySelector('input[type="file"]')!, { target: { files: [new File(["wav"], "demo.wav", { type: "audio/wav" })] } });
+  await waitFor(() => expect(capture).toHaveBeenLastCalledWith(true));
+  view.unmount();
+  await act(async () => { finish(new Blob(["decoded"], { type: "audio/wav" })); });
+  expect(submitAudio).not.toHaveBeenCalled();
+  expect(processing).not.toHaveBeenCalled();
+});
+it("a late camera grant is released after leaving for history", async () => {
+  let grant!: (s: MediaStream) => void;
+  const stop = vi.fn();
+  Object.defineProperty(navigator, "mediaDevices", { configurable: true, value: { getUserMedia: vi.fn(() => new Promise((r) => { grant = r; })) } });
+  const view = render(<RecordView onProcessing={vi.fn()} onReady={vi.fn()} />);
+  fireEvent.click(screen.getByRole("button", { name: "开启摄像头（眼神与表情）" }));
+  view.unmount();
+  await act(async () => { grant({ getTracks: () => [{ stop }] } as unknown as MediaStream); });
+  expect(stop).toHaveBeenCalledOnce();
+});

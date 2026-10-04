@@ -294,6 +294,76 @@ blockquote {
   animation: spin 0.9s linear infinite;
 }
 
+/* 个人历史：平静的数值、可回看的证据。 */
+.nav-actions { display: flex; align-items: center; gap: 8px; }
+.nav-actions .btn { min-height: 42px; font-size: 13px; }
+.nav-history.active { background: var(--panel-2); border-color: var(--teal); color: var(--teal); }
+.app-notice { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 18px; }
+.app-loading { position: fixed; left: 50%; transform: translateX(-50%); top: 82px; z-index: 25; display: flex; align-items: center; gap: 10px; padding: 12px 18px; background: var(--panel-2); border: 1px solid var(--border); border-radius: 999px; box-shadow: 0 8px 24px #0005; font-size: 13px; }
+.history-head { margin: 12px 0 28px; }
+.history-title { margin: 0 0 10px; font-size: 30px; font-weight: 600; letter-spacing: -1px; }
+.history-head .panel-title { color: var(--muted); font-weight: 500; }
+.history-grid { display: grid; grid-template-columns: minmax(0, 2.1fr) minmax(240px, 1fr); gap: 16px; align-items: start; }
+.history-trend-panel, .history-crutch-card { padding: 24px; min-width: 0; }
+.history-controls { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+.history-segment { display: inline-flex; padding: 4px; border-radius: 12px; background: var(--panel-2); gap: 2px; }
+.history-segment-btn { min-height: 40px; padding: 8px 12px; border: none; border-radius: 9px; color: var(--muted); background: transparent; font-size: 12px; cursor: pointer; white-space: nowrap; }
+.history-segment-btn.is-active { background: #353a43; color: var(--text); box-shadow: 0 2px 5px #0003; }
+.history-current { margin: 24px 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.history-current-value { font-size: 38px; font-weight: 600; letter-spacing: -1.5px; line-height: 1.2; }
+.history-change { font-size: 13px; margin-top: 4px; }
+.history-change.is-good { color: var(--teal); }
+.history-chart-scroll { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: thin; scrollbar-color: var(--border) transparent; padding: 4px 0; }
+.history-chart-canvas { position: relative; }
+.history-chart { display: block; }
+.history-gridline { stroke: var(--border); stroke-width: 1; stroke-dasharray: 3 5; }
+.history-line { stroke: var(--teal); stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+.history-chart .chart-label { font-size: 12px; fill: var(--muted); }
+.history-chart-point { position: absolute; transform: translate(-50%, -50%); border: none; width: 44px; height: 44px; background: transparent; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.history-chart-point span { display: block; width: 11px; height: 11px; border-radius: 50%; border: 2px solid var(--teal); background: var(--panel); box-shadow: 0 0 0 4px var(--panel); }
+.history-chart-point:hover span, .history-chart-point:focus-visible span { background: var(--teal); box-shadow: 0 0 0 6px #39d3bb22; }
+.history-chart-foot { min-height: 60px; display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.history-tooltip { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 14px; font-size: 12px; }
+.history-tooltip strong { font-weight: 500; overflow-wrap: anywhere; }
+.history-crutch-list { list-style: none; padding: 0; margin: 0; }
+.history-crutch-item { display: grid; grid-template-columns: 1fr auto; gap: 10px; padding: 16px 0; border-top: 1px solid var(--border); }
+.history-crutch-item:first-child { border-top: none; padding-top: 4px; }
+.history-crutch-word { font-size: 19px; letter-spacing: -0.4px; }
+.history-crutch-item > .muted { grid-column: 1 / -1; font-size: 13px; line-height: 1.6; }
+.history-crutch-item > button { justify-self: start; min-height: 36px; }
+.history-list { display: flex; flex-direction: column; }
+.history-row { width: 100%; display: flex; align-items: center; gap: 16px; padding: 16px 4px; border: none; border-top: 1px solid var(--border); color: var(--text); background: transparent; text-align: left; cursor: pointer; }
+.history-row:first-child { border-top: none; }
+.history-row:hover { background: rgba(255,255,255,.025); }
+.history-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 7px; }
+.history-row-title { font-size: 14px; font-weight: 500; line-height: 1.5; overflow-wrap: anywhere; }
+.history-row-metric { font-size: 13px; white-space: nowrap; color: var(--muted); }
+.history-empty { margin: 5vh auto; max-width: 520px; padding: 40px; text-align: center; }
+.history-empty h1 { font-size: 24px; letter-spacing: -.6px; }
+.history-empty .btn { min-height: 44px; margin-top: 12px; background: var(--amber); border: none; color: var(--bg); }
+.history-hero { min-height: 360px; }
+.history-skeleton-row { height: 44px; background: var(--panel-2); border-radius: 9px; margin-top: 24px; animation: skeleton-breathe 1.4s ease-in-out infinite alternate; }
+.history-skeleton-row:nth-child(3) { width: 75%; }
+.history-skeleton-row:nth-child(4) { width: 90%; }
+@keyframes skeleton-breathe { to { opacity: 0.35; } }
+@media (max-width: 900px) { .history-grid { grid-template-columns: 1fr; } }
+@media (max-width: 600px) {
+  .navbar .brand-sub { display: none; }
+  .nav-actions { gap: 4px; }
+  .nav-actions .btn { padding: 8px 10px; min-height: 44px; font-size: 12px; }
+  .history-head { margin: 8px 0 22px; }
+  .history-title { font-size: 27px; }
+  .history-trend-panel, .history-crutch-card { padding: 20px 16px; }
+  .history-controls { flex-direction: column; align-items: flex-start; }
+  .history-segment { max-width: 100%; }
+  .history-segment-btn { padding: 8px 10px; min-height: 44px; }
+  .history-current-value { font-size: 34px; }
+  .history-row { gap: 10px; align-items: flex-start; }
+  .history-row .chip { font-size: 11px; padding: 4px 8px; }
+  .history-row-metric { font-size: 12px; padding-top: 3px; }
+  .history-empty { padding: 30px 20px; }
+}
+
 /* 眼神九宫格 + 联动时间条 */
 .gaze-wrap { display: flex; flex-direction: column; gap: 10px; }
 .gaze-grid {
@@ -371,6 +441,10 @@ button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
   .time-chip { min-height: 36px; }
   .playbar { padding: 8px 12px; gap: 10px; width: calc(100vw - 28px); bottom: max(14px, env(safe-area-inset-bottom)); }
   .playbar input { min-width: 0; }
+  .nav-actions { gap: 7px; }
+  .nav-actions .btn { padding: 7px 10px; }
+  .history-grid { grid-template-columns: 1fr; }
+  .history-row { align-items: flex-start; }
 }
 
 @media (prefers-reduced-motion: reduce) {

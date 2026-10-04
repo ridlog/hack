@@ -44,6 +44,28 @@ export interface RatePointT {
 
 export type ScenarioT = "interview" | "speech";
 
+export interface HistoryMetricsT {
+  filler_rate: number | null;
+  note_ratio: number | null;
+  pitch_range: number | null;
+  net_wpm: number | null;
+}
+
+export interface HistorySessionT {
+  id: string;
+  created_at: string;
+  question: string;
+  scenario: ScenarioT;
+  duration_s: number;
+  metrics: HistoryMetricsT;
+  crutch_counts: Record<string, number>;
+}
+
+export interface HistoryResponseT {
+  sessions: HistorySessionT[];
+  retention_days: number;
+}
+
 export interface PitchPointT {
   t: number;
   hz: number;
@@ -116,6 +138,8 @@ export interface SessionT {
   asr_model: string;
 }
 
+export type HistoryT = HistoryResponseT;
+
 export async function submitAudio(
   blob: Blob,
   question: string,
@@ -139,6 +163,35 @@ export async function fetchSession(id: string, signal?: AbortSignal): Promise<Se
   const resp = await fetch(`/api/sessions/${id}`, { signal });
   if (!resp.ok) throw new Error(`加载失败 (${resp.status})`);
   return resp.json();
+}
+
+export async function fetchHistory(signal?: AbortSignal): Promise<HistoryResponseT> {
+  const resp = await fetch("/api/history", { signal });
+  if (!resp.ok) throw new Error(`练习历史加载失败 (${resp.status})`);
+  const data = await resp.json();
+  return {
+    retention_days: Number(data?.retention_days ?? 0),
+    sessions: Array.isArray(data?.sessions)
+      ? data.sessions.map((item: Partial<HistorySessionT> & { metrics?: Partial<HistoryMetricsT> }) => ({
+          id: String(item.id ?? ""),
+          created_at: String(item.created_at ?? ""),
+          question: String(item.question ?? ""),
+          scenario: item.scenario === "interview" ? "interview" : "speech",
+          duration_s: Number(item.duration_s ?? 0),
+          metrics: {
+            filler_rate: nullableNumber(item.metrics?.filler_rate),
+            note_ratio: nullableNumber(item.metrics?.note_ratio),
+            pitch_range: nullableNumber(item.metrics?.pitch_range),
+            net_wpm: nullableNumber(item.metrics?.net_wpm),
+          },
+          crutch_counts: item.crutch_counts && typeof item.crutch_counts === "object" ? item.crutch_counts : {},
+        }))
+      : [],
+  };
+}
+
+function nullableNumber(value: unknown): number | null {
+  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
 export interface AuthState {

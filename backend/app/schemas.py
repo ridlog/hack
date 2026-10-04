@@ -130,3 +130,25 @@ class SessionOut(BaseModel):
     coach: CoachReport
     coach_pending: bool = False  # True = 深度点评后台生成中，当前为规则点评
     asr_model: str
+
+
+class HistoryMetrics(BaseModel):
+    filler_rate: Optional[float] = None
+    note_ratio: Optional[float] = None
+    pitch_range: Optional[float] = None
+    net_wpm: Optional[float] = None
+
+
+class HistorySession(BaseModel):
+    id: str
+    created_at: str
+    question: str
+    scenario: Literal["interview", "speech"] = "speech"
+    duration_s: float
+    metrics: HistoryMetrics
+    crutch_counts: dict[str, int]
+
+
+class HistoryOut(BaseModel):
+    sessions: list[HistorySession]
+    retention_days: int

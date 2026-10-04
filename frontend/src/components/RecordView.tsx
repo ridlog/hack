@@ -14,6 +14,8 @@ export default function RecordView(props: {
   onQuestionChange?: (q: string) => void;
   onProcessing: () => void;
   onReady: (session: SessionT) => void;
+  onCaptureChange?: (active: boolean) => void;
+  onError?: (message: string) => void;
 }) {
   const [question, setQuestion] = useState(props.initialQuestion ?? "Tell us about your best project this semester.");
   const [scenario, setScenario] = useState<ScenarioT>("speech");
@@ -26,6 +28,12 @@ export default function RecordView(props: {
   const [levels, setLevels] = useState<number[]>(new Array(BARS).fill(0));
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
+  const [requesting, setRequesting] = useState(false);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    props.onCaptureChange?.(recording || busy || requesting);
+  }, [recording, busy, requesting, props.onCaptureChange]);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
@@ -44,13 +52,21 @@ export default function RecordView(props: {
   const lastSeriesRef = useRef<{ t: number; pitch: number; yaw: number; smile: number; face: boolean }[]>([]);
 
   useEffect(
-    () => () => {
+    () => {
+      mountedRef.current = true;
+      return () => {
+      mountedRef.current = false;
+      if (recorderRef.current?.state === "recording") {
+        recorderRef.current.onstop = null;
+        recorderRef.current.stop();
+      }
       clearInterval(timerRef.current!);
       cancelAnimationFrame(rafRef.current);
       streamRef.current?.getTracks().forEach((t) => t.stop());
       void ctxRef.current?.close();
       if (sampleTimerRef.current) clearInterval(sampleTimerRef.current);
       camStreamRef.current?.getTracks().forEach((t) => t.stop());
+      };
     },
     [],
   );
@@ -66,13 +82,18 @@ export default function RecordView(props: {
     }
     setCamStatus("loading");
     try {
-      camStreamRef.current = await navigator.mediaDevices.getUserMedia({ video: { width: 640 } });
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640 } });
+      if (!mountedRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
+      camStreamRef.current = stream;
       setCamOn(true); // 先渲染 video，流由下方 effect 挂载
-      landmarkerRef.current = landmarkerRef.current ?? (await createFaceLandmarker());
+      const landmarker = landmarkerRef.current ?? (await createFaceLandmarker());
+      if (!mountedRef.current) { landmarker.close(); return; }
+      landmarkerRef.current = landmarker;
       collectorRef.current = new GazeCollector();
       collectorRef.current.begin(performance.now());
       setCamStatus("ready");
     } catch {
+      camStreamRef.current?.getTracks().forEach((t) => t.stop());
       setCamOn(false);
       setCamStatus("error");
     }
@@ -108,8 +129,10 @@ export default function RecordView(props: {
 
   const start = async () => {
     setError("");
+    setRequesting(true);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      if (!mountedRef.current) { stream.getTracks().forEach((t) => t.stop()); return; }
       streamRef.current = stream;
       const recorder = new MediaRecorder(stream);
       const chunks: Blob[] = [];
@@ -142,11 +165,15 @@ export default function RecordView(props: {
       if (camOn && camStatus === "ready") startSampling();
       setRecording(true);
     } catch {
+      streamRef.current?.getTracks().forEach((t) => t.stop());
       setError("无法访问麦克风。");
+    } finally {
+      if (mountedRef.current) setRequesting(false);
     }
   };
 
   const stop = () => {
+    setBusy(true);
     setRecording(false);
     clearInterval(timerRef.current!);
     cancelAnimationFrame(rafRef.current);
@@ -162,13 +189,18 @@ export default function RecordView(props: {
     stream.getTracks().forEach((t) => t.stop());
     void ctxRef.current?.close();
     if (blob.size < 2000) {
+      setBusy(false);
       setError("录音太短，再说一会儿。");
       return;
     }
     try {
       // 现场录音是 webm/opus，与上传路径同样转成标准 WAV，后端才有稳定契约
-      await submit(await blobToWavBlob(blob));
+      const wav = await blobToWavBlob(blob);
+      if (!mountedRef.current) return;
+      await submit(wav);
     } catch {
+      if (!mountedRef.current) return;
+      setBusy(false);
       setError("录音处理失败，请重试。");
     }
   };
@@ -185,16 +217,23 @@ export default function RecordView(props: {
       );
       props.onReady(session);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "分析失败，请重试。");
+      const message = e instanceof Error ? e.message : "分析失败，请重试。";
+      setError(message);
+      props.onError?.(message);
       setBusy(false);
     }
   };
 
   const onUpload = async (file: File) => {
     setError("");
+    setBusy(true);
     try {
-      await submit(await blobToWavBlob(file));
+      const wav = await blobToWavBlob(file);
+      if (!mountedRef.current) return;
+      await submit(wav);
     } catch {
+      if (!mountedRef.current) return;
+      setBusy(false);
       setError("该音频文件无法解码，请换 WAV/MP3/M4A 再试。");
     }
   };
@@ -228,7 +267,7 @@ export default function RecordView(props: {
               aria-checked={scenario === s.id}
               className={`scenario-chip ${scenario === s.id ? "active" : ""}`}
               onClick={() => setScenario(s.id)}
-              disabled={recording || busy}
+              disabled={recording || busy || requesting}
               whileTap={{ scale: 0.96 }}
             >
               <span className="scenario-title">{s.title}</span>
@@ -243,7 +282,7 @@ export default function RecordView(props: {
           value={question}
           onChange={(e) => updateQuestion(e.target.value)}
           placeholder="例如：Tell us about your best project this semester."
-          disabled={recording || busy}
+          disabled={recording || busy || requesting}
         />
 
         <div className={`mic-zone ${recording ? "is-recording" : ""}`}>
@@ -261,7 +300,7 @@ export default function RecordView(props: {
           <motion.button
             className={`mic-btn ${recording ? "recording" : ""}`}
             onClick={recording ? stop : start}
-            disabled={busy}
+            disabled={busy || requesting}
             aria-label={recording ? "停止录音" : "开始录音"}
             whileHover={{ scale: 1.05 }}
             whileTap={{ scale: 0.92 }}
@@ -278,14 +317,14 @@ export default function RecordView(props: {
         </div>
 
         <p className="muted small">
-          {recording ? "正在聆听…" : "点麦克风开始，或"}　
+          {recording ? "正在聆听…" : requesting ? "等待麦克风授权…" : "点麦克风开始，或"}　
           <label className="file-link">
             上传录音
             <input
               type="file"
               accept="audio/*"
               style={{ display: "none" }}
-              disabled={recording || busy}
+              disabled={recording || busy || requesting}
               onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
             />
           </label>
@@ -295,7 +334,7 @@ export default function RecordView(props: {
           type="button"
           className={`cam-toggle ${camOn ? "on" : ""}`}
           onClick={() => void toggleCam()}
-          disabled={recording || busy}
+          disabled={recording || busy || requesting}
         >
           {camStatus === "loading"
             ? "视觉模型加载中…"

@@ -24,8 +24,9 @@ from starlette.responses import JSONResponse
 from app.analysis.engine import analyze
 from app.asr import get_asr
 from app.config import load_env
+from app.history import build_history_sessions, public_session
 from app.llm import HeuristicCoach, build_coach
-from app.schemas import GazePoint, PitchPoint, ProsodyOut, SessionOut
+from app.schemas import GazePoint, HistoryOut, PitchPoint, ProsodyOut, SessionOut
 from app.store import SessionStore
 
 _DEFAULT_DATA = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "data")
@@ -58,6 +59,28 @@ class BetaGateMiddleware(BaseHTTPMiddleware):
 
 
 _LLM_SLOTS = threading.BoundedSemaphore(3)
+_OWNER_KEY = "practice_owner"
+
+
+def _owner(request: Request) -> str | None:
+    owner = request.session.get(_OWNER_KEY)
+    return owner if isinstance(owner, str) and owner else None
+
+
+def _ensure_owner(request: Request) -> str:
+    owner = _owner(request)
+    if owner:
+        return owner
+    owner = secrets.token_urlsafe(24)
+    request.session[_OWNER_KEY] = owner
+    return owner
+
+
+def _owned_or_legacy(data: dict, owner: str | None) -> bool:
+    existing = data.get("_owner_id")
+    if existing is None:
+        return True
+    return bool(owner and existing == owner)
 
 
 def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
@@ -82,6 +105,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     @app.post("/api/login")
     def login(body: LoginIn, request: Request):
         if not beta_enabled:
+            _ensure_owner(request)
             return {"ok": True}
         ip = request.client.host if request.client else "?"
         now = time.monotonic()
@@ -92,17 +116,23 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         if body.username == beta_user and body.password == beta_password:
             login_failures.pop(ip, None)
             request.session["beta"] = "ok"
+            _ensure_owner(request)
             return {"ok": True}
         attempts.append(now)
         raise HTTPException(status_code=401, detail="账号或密码错误")
 
     @app.post("/api/logout")
     async def logout(request: Request):
+        owner = _owner(request)
         request.session.clear()
+        if owner:
+            request.session[_OWNER_KEY] = owner
         return {"ok": True}
 
     @app.get("/api/auth/me")
     def me(request: Request):
+        if (not beta_enabled) or request.session.get("beta") == "ok":
+            _ensure_owner(request)
         return {
             "beta_required": beta_enabled,
             "authed": (not beta_enabled) or request.session.get("beta") == "ok",
@@ -114,6 +144,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
 
     @app.post("/api/sessions")
     def create_session(
+        request: Request,
         audio: UploadFile = File(...),
         question: str = Form(default="Tell us about your best project this semester."),
         scenario: str = Form(default="speech"),
@@ -121,6 +152,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     ):
         if scenario not in ("interview", "speech"):
             raise HTTPException(status_code=422, detail="scenario 必须是 interview 或 speech")
+        owner = _ensure_owner(request)
         audio_bytes = audio.file.read()
         sid = uuid.uuid4().hex[:12]
         audio_path = os.path.join(store.root, f"{sid}.wav")
@@ -185,7 +217,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
 
         session = SessionOut(
             id=sid,
-            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="seconds"),
+            created_at=datetime.datetime.now(datetime.timezone.utc).isoformat(timespec="microseconds"),
             question=question,
             scenario=scenario,
             duration_s=result.stats.duration_s,
@@ -204,7 +236,9 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         )
         # 初始落盘必须先于后台线程启动：线程完成时会读-改-写同一份 JSON，
         # 若线程先于初始保存完成，更新会被初始保存覆盖（真实踩过的竞态）。
-        store.save(session.model_dump(mode="json"), audio_bytes)
+        data = session.model_dump(mode="json")
+        data["_owner_id"] = owner
+        store.save(data, audio_bytes)
 
         # 磁盘保留策略：会话/音频只留最近 N 条且不超龄（磁盘有限的 VPS 上防止慢性膨胀）
         try:
@@ -240,18 +274,37 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         return session
 
     @app.get("/api/sessions")
-    def list_sessions():
-        return store.list_sessions()
+    def list_sessions(request: Request):
+        owner = _owner(request)
+        if not owner:
+            return []
+        return store.list_sessions(owner_id=owner)
+
+    @app.get("/api/history", response_model=HistoryOut)
+    def history(request: Request):
+        owner = _owner(request)
+        retention_days = int(float(os.environ.get("ELO_RETENTION_DAYS", "14")))
+        if not owner:
+            return HistoryOut(sessions=[], retention_days=retention_days)
+        return HistoryOut(
+            sessions=build_history_sessions(store.list_data(owner_id=owner)),
+            retention_days=retention_days,
+        )
 
     @app.get("/api/sessions/{sid}")
-    def get_session(sid: str):
+    def get_session(sid: str, request: Request):
         data = store.get(sid)
         if data is None:
             raise HTTPException(status_code=404, detail="session not found")
-        return data
+        if not _owned_or_legacy(data, _owner(request)):
+            raise HTTPException(status_code=404, detail="session not found")
+        return public_session(data)
 
     @app.get("/api/sessions/{sid}/audio")
-    def get_audio(sid: str):
+    def get_audio(sid: str, request: Request):
+        data = store.get(sid)
+        if data is None or not _owned_or_legacy(data, _owner(request)):
+            raise HTTPException(status_code=404, detail="audio not found")
         path = store.audio_path(sid)
         if path is None:
             raise HTTPException(status_code=404, detail="audio not found")

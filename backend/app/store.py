@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import time
+from typing import Any
 
 
 class SessionStore:
@@ -33,8 +34,12 @@ class SessionStore:
         path = self._json_path(sid)
         if not os.path.exists(path):
             return None
-        with open(path, encoding="utf-8") as f:
-            return json.load(f)
+        try:
+            with open(path, encoding="utf-8") as f:
+                data = json.load(f)
+        except (OSError, json.JSONDecodeError):
+            return None
+        return data if isinstance(data, dict) else None
 
     def audio_path(self, sid: str) -> str | None:
         path = self._audio_path(sid)
@@ -43,19 +48,30 @@ class SessionStore:
     def list_ids(self) -> list[str]:
         return [f[:-5] for f in os.listdir(self.root) if f.endswith(".json")]
 
-    def list_sessions(self) -> list[dict]:
-        items = []
+    def list_data(self, owner_id: str | None = None) -> list[dict[str, Any]]:
+        items: list[dict[str, Any]] = []
         for sid in self.list_ids():
-            data = self.get(sid) or {}
+            data = self.get(sid)
+            if not data:
+                continue
+            if owner_id is not None and data.get("_owner_id") != owner_id:
+                continue
+            items.append(data)
+        items.sort(key=lambda x: str(x.get("created_at", "")), reverse=True)
+        return items
+
+    def list_sessions(self, owner_id: str | None = None) -> list[dict]:
+        items = []
+        for data in self.list_data(owner_id=owner_id):
             items.append(
                 {
-                    "id": sid,
+                    "id": data.get("id", ""),
                     "created_at": data.get("created_at", ""),
                     "question": data.get("question", ""),
+                    "scenario": data.get("scenario", "speech"),
                     "duration_s": data.get("duration_s", 0),
                 }
             )
-        items.sort(key=lambda x: x["created_at"], reverse=True)
         return items
 
     def retention(self, max_keep: int, max_age_days: float) -> int:
