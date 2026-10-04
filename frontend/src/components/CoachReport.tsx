@@ -1,6 +1,9 @@
+import { useState } from "react";
+import type { RefObject } from "react";
 import { motion } from "framer-motion";
 
-import type { CoachT, GrowthCardT, StrengthCardT } from "../lib/api";
+import type { CoachT, GrowthCardT, SentenceT, StrengthCardT } from "../lib/api";
+import SentencePractice from "./SentencePractice";
 
 const sectionV = {
   hidden: { opacity: 0, y: 16 },
@@ -11,8 +14,16 @@ const cardV = {
   show: { opacity: 1, y: 0, transition: { type: "spring" as const, stiffness: 320, damping: 26 } },
 };
 
-export default function CoachReport(props: { coach: CoachT; scenario: "interview" | "speech"; onSeek: (t: number) => void }) {
+export default function CoachReport(props: {
+  coach: CoachT;
+  scenario: "interview" | "speech";
+  onSeek: (t: number) => void;
+  sentences: SentenceT[];
+  audioUrl: string;
+  mainAudioRef: RefObject<HTMLAudioElement>;
+}) {
   const { coach } = props;
+  const [activePractice, setActivePractice] = useState<number | null>(null);
   return (
     <motion.div
       className="coach"
@@ -44,7 +55,17 @@ export default function CoachReport(props: { coach: CoachT; scenario: "interview
         {coach.growth_areas.length === 0 && <p className="muted">没有检出明显问题。</p>}
         {coach.growth_areas.map((c, i) => (
           <motion.div key={i} variants={cardV}>
-            <Growth card={c} onSeek={props.onSeek} />
+            <Growth
+              card={c}
+              onSeek={props.onSeek}
+              sentences={props.sentences}
+              audioUrl={props.audioUrl}
+              mainAudioRef={props.mainAudioRef}
+              practiceOpen={activePractice === i}
+              onPracticeOpenChange={(open) =>
+                setActivePractice((current) => (open ? i : current === i ? null : current))
+              }
+            />
           </motion.div>
         ))}
       </motion.section>
@@ -85,7 +106,23 @@ function Strength({ card, onSeek }: { card: StrengthCardT; onSeek: (t: number) =
   );
 }
 
-function Growth({ card, onSeek }: { card: GrowthCardT; onSeek: (t: number) => void }) {
+function Growth({
+  card,
+  onSeek,
+  sentences,
+  audioUrl,
+  mainAudioRef,
+  practiceOpen,
+  onPracticeOpenChange,
+}: {
+  card: GrowthCardT;
+  onSeek: (t: number) => void;
+  sentences: SentenceT[];
+  audioUrl: string;
+  mainAudioRef: RefObject<HTMLAudioElement>;
+  practiceOpen: boolean;
+  onPracticeOpenChange: (open: boolean) => void;
+}) {
   return (
     <div className="card growth">
       {card.quote_en && (
@@ -100,6 +137,16 @@ function Growth({ card, onSeek }: { card: GrowthCardT; onSeek: (t: number) => vo
           <div className="fix-label">✎ 试着这样说</div>
           {card.fix_en && <p className="fix-en">{card.fix_en}</p>}
           {card.fix_zh && <p className="fix-zh muted">{card.fix_zh}</p>}
+          {card.fix_en && (
+            <SentencePractice
+              card={card}
+              sentences={sentences}
+              audioUrl={audioUrl}
+              mainAudioRef={mainAudioRef}
+              open={practiceOpen}
+              onOpenChange={onPracticeOpenChange}
+            />
+          )}
         </div>
       )}
     </div>

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 
 import LoginView from "./components/LoginView";
 import RecordView from "./components/RecordView";
@@ -76,6 +76,7 @@ export default function App() {
   };
 
   return (
+    <MotionConfig reducedMotion="user">
     <div className="app">
       <header className="navbar">
         <div className="brand">
@@ -128,5 +129,6 @@ export default function App() {
         </AnimatePresence>
       </main>
     </div>
+    </MotionConfig>
   );
 }

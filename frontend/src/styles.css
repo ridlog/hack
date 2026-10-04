@@ -47,6 +47,7 @@ body {
   padding: 8px 16px; border-radius: 10px; cursor: pointer; font-size: 14px;
 }
 .btn:hover { border-color: var(--amber); }
+.btn:disabled { opacity: 0.45; cursor: default; }
 .btn-ghost { background: transparent; }
 
 /* ── 录音页 ───────────────────────────────── */
@@ -317,3 +318,61 @@ blockquote {
 }
 .gaze-cell { display: flex; align-items: center; justify-content: center; }
 .cell-label { font-size: 11px; color: var(--text); font-weight: 600; }
+
+/* 系统质感：稳定的排版、轻触反馈与清晰的焦点。 */
+button, input { font: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+button, .file-link { touch-action: manipulation; }
+button:not(:disabled) { transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease; }
+button:focus-visible, input:focus-visible, [tabindex]:focus-visible {
+  outline: 3px solid var(--teal); outline-offset: 4px;
+}
+.navbar { backdrop-filter: blur(20px) saturate(140%); -webkit-backdrop-filter: blur(20px) saturate(140%); }
+.record-card { box-shadow: 0 20px 70px rgba(0, 0, 0, 0.12); }
+.fix-en { line-height: 1.6; }
+
+/* 跟读托盘始终留在原句旁；三轨保持稳定的位置。 */
+.sentence-practice { margin-top: 12px; }
+.sentence-practice-entry { min-height: 40px; padding: 8px 14px; color: var(--teal); background: rgba(57, 211, 187, 0.09); }
+.sentence-practice-panel { border-top: 1px solid rgba(57, 211, 187, 0.18); margin-top: 14px; padding-top: 16px; animation: tray-in 180ms ease-out; }
+.sentence-practice-panel:focus { outline: none; }
+.sentence-practice-panel:focus-visible { outline: 2px solid var(--teal); outline-offset: 6px; border-radius: 8px; }
+.sentence-practice-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.sentence-practice-head .fix-label { margin-bottom: 0; color: var(--text); font-size: 13px; }
+.sentence-practice-head > button { min-height: 36px; background: transparent; color: var(--muted); }
+.sentence-practice-message { margin: 10px 0 14px; line-height: 1.5; }
+.sentence-practice-actions { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 12px; }
+.sentence-practice-play { min-height: 48px; padding: 10px 4px; font-size: 12px; color: var(--text); background: var(--panel); }
+.sentence-practice-play[aria-pressed="true"] { color: var(--teal); border-color: var(--teal); background: rgba(57, 211, 187, 0.08); }
+.sentence-practice-play:disabled { opacity: 0.4; cursor: default; }
+.sentence-practice-record { min-height: 44px; color: var(--bg); background: var(--teal); border-color: transparent; font-size: 13px; font-weight: 600; }
+.sentence-practice-record.recording { color: var(--text); background: rgba(242, 112, 138, 0.16); border-color: var(--rose); }
+.sentence-practice-timer { display: inline-block; margin-left: 12px; color: var(--rose); }
+.sentence-practice-error { margin: 0 0 14px; font-size: 12px; line-height: 1.6; }
+.sentence-practice-original-note { margin: 0 0 12px; }
+@keyframes tray-in { from { opacity: 0; transform: translateY(5px); } to { opacity: 1; transform: translateY(0); } }
+
+@media (max-width: 600px) {
+  .navbar { padding: 13px 18px; }
+  .brand-sub { font-size: 11px; }
+  .main { padding: 24px 18px 112px; }
+  .record { padding-top: 3vh; }
+  .record-card { padding: 30px 24px; }
+  .record-card h1 { font-size: 21px; letter-spacing: -0.5px; }
+  .review-head { flex-direction: column; }
+  .review-question { font-size: 18px; line-height: 1.5; }
+  .head-actions { flex-wrap: wrap; }
+  .stats-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { padding: 14px; }
+  .stat-value { font-size: 26px; }
+  .panel { padding: 18px 16px; }
+  .review-grid > div { min-width: 0; }
+  .quote-row { align-items: flex-start; }
+  .time-chip { min-height: 36px; }
+  .playbar { padding: 8px 12px; gap: 10px; width: calc(100vw - 28px); bottom: max(14px, env(safe-area-inset-bottom)); }
+  .playbar input { min-width: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}

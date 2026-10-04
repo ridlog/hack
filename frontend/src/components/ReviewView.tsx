@@ -121,7 +121,14 @@ export default function ReviewView({
           {wasPending && !session.coach_pending && session.coach.source === "heuristic" && (
             <div className="pending-banner warn">深度点评生成失败，以下为规则点评。</div>
           )}
-          <CoachReport coach={session.coach} scenario={session.scenario} onSeek={seek} />
+          <CoachReport
+            coach={session.coach}
+            scenario={session.scenario}
+            onSeek={seek}
+            sentences={session.sentences}
+            audioUrl={session.audio_url}
+            mainAudioRef={audioRef}
+          />
         </div>
         <div className="right-col">
           <AnalysisPanel session={session} currentTime={time} onSeek={seek} />
