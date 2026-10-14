@@ -153,6 +153,7 @@ export default function App() {
             </motion.div>
           </AnimatePresence>
         </main>
+        <footer className="site-footer"><span>elo · 让表达更像你自己</span><span>Practice makes confidence.</span></footer>
       </div>
     </MotionConfig>
   );

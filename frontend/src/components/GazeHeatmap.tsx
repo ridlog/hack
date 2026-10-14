@@ -48,7 +48,7 @@ export default function GazeHeatmap(props: {
                 style={{
                   background:
                     dwell > 0
-                      ? `rgba(${row === 2 ? "242, 112, 138" : "57, 211, 187"}, ${0.15 + 0.7 * intensity})`
+                      ? `rgba(${row === 2 ? "161, 68, 85" : "42, 105, 86"}, ${0.15 + 0.7 * intensity})`
                       : undefined,
                 }}
                 onClick={() => {
@@ -73,7 +73,7 @@ export default function GazeHeatmap(props: {
           const right = b ? (b.t / Math.max(duration, 1e-6)) * 100 : 100;
           const dim = selected && !(s.face && sameCell(s, selected));
           const fill = !s.face
-            ? "#2a313b"
+            ? "var(--border)"
             : s.pitch >= 12
               ? "var(--rose)"
               : s.yaw <= -10 || s.yaw >= 10

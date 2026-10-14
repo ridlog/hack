@@ -51,11 +51,14 @@ function mockFetchOnce(response: HistoryResponseT, ok = true) {
 
 beforeEach(() => {
   vi.clearAllMocks();
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-10-03T12:00:00+08:00"));
   Object.defineProperty(globalThis, "fetch", { configurable: true, value: fetchMock });
 });
 
 afterEach(() => {
   cleanup();
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 

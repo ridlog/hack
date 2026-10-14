@@ -19,7 +19,7 @@ export default function GazeStrip(props: { points: GazePointT[]; duration: numbe
     const x0 = (a.t / Math.max(duration, 1e-6)) * W;
     const x1 = b ? (b.t / Math.max(duration, 1e-6)) * W : W;
     const fill = !a.face
-      ? "#2a313b"
+      ? "var(--border)"
       : a.pitch >= 12
         ? "var(--rose)"
         : ZONE_COLORS[a.yaw <= -10 ? "left" : a.yaw >= 10 ? "right" : "center"] ?? "var(--teal)";
@@ -29,7 +29,7 @@ export default function GazeStrip(props: { points: GazePointT[]; duration: numbe
     <svg viewBox={`0 0 ${W} ${H}`} className="rate-chart" role="img" aria-label="扫视条带">
       {points.map((_, i) => {
         const s = seg(i);
-        return <rect key={i} x={s.x} y={0} width={s.w} height={H} fill={s.fill} opacity={s.fill === "#2a313b" ? 0.5 : 0.85} />;
+        return <rect key={i} x={s.x} y={0} width={s.w} height={H} fill={s.fill} opacity={s.fill === "var(--border)" ? 0.5 : 0.85} />;
       })}
     </svg>
   );

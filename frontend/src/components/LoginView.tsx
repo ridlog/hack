@@ -22,21 +22,28 @@ export default function LoginView() {
   };
 
   return (
-    <div className="record">
+    <div className="record login-page">
+      <section className="login-intro">
+        <p className="eyebrow">YOUR ENGLISH SPEAKING STUDIO</p>
+        <h1>Find your voice.<br /><em>One practice at a time.</em></h1>
+        <p>录下英文，听见细节。让下一次开口，多一点自信。</p>
+      </section>
       <form className="record-card login-card" onSubmit={submit}>
-        <h1>elo 内测中</h1>
+        <h2>elo 内测中</h2>
         <p className="muted">凭邀请进入。</p>
-        <label className="field-label">账号</label>
+        <label className="field-label" htmlFor="login-username">账号</label>
         <input
           className="question-input"
+          id="login-username"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
           autoFocus
         />
-        <label className="field-label">密码</label>
+        <label className="field-label" htmlFor="login-password">密码</label>
         <input
           className="question-input"
+          id="login-password"
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

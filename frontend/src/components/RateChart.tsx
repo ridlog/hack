@@ -35,9 +35,9 @@ export default function RateChart(props: {
       }}
     >
       {/* 舒适带 95–175 wpm */}
-      <rect x={PAD_X} y={y(BAND_HI)} width={W - PAD_X * 2} height={y(BAND_LO) - y(BAND_HI)} fill="rgba(57, 211, 187, 0.08)" />
-      <line x1={PAD_X} y1={y(BAND_LO)} x2={W - PAD_X} y2={y(BAND_LO)} stroke="rgba(57, 211, 187, 0.25)" strokeDasharray="4 4" />
-      <line x1={PAD_X} y1={y(BAND_HI)} x2={W - PAD_X} y2={y(BAND_HI)} stroke="rgba(57, 211, 187, 0.25)" strokeDasharray="4 4" />
+      <rect x={PAD_X} y={y(BAND_HI)} width={W - PAD_X * 2} height={y(BAND_LO) - y(BAND_HI)} fill="rgba(42, 105, 86, 0.08)" />
+      <line x1={PAD_X} y1={y(BAND_LO)} x2={W - PAD_X} y2={y(BAND_LO)} stroke="rgba(42, 105, 86, 0.25)" strokeDasharray="4 4" />
+      <line x1={PAD_X} y1={y(BAND_HI)} x2={W - PAD_X} y2={y(BAND_HI)} stroke="rgba(42, 105, 86, 0.25)" strokeDasharray="4 4" />
 
       {points.length > 1 && <path d={path} stroke="var(--teal)" strokeWidth="2.5" fill="none" strokeLinecap="round" />}
       {points.length === 1 && (

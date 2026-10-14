@@ -242,112 +242,128 @@ export default function RecordView(props: {
   const ss = String(Math.floor(elapsed % 60)).padStart(2, "0");
 
   return (
-    <div className="record">
-      <motion.div
-        className="record-card"
-        initial={{ y: 22, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ type: "spring", stiffness: 260, damping: 24 }}
-      >
-        <h1>讲台上的自信，是练出来的</h1>
-        <p className="muted">录一段英文演讲，看它卡在哪。</p>
+    <div className="record practice-page">
+      <section className="practice-hero" aria-labelledby="practice-title">
+        <p className="eyebrow">YOUR ENGLISH SPEAKING STUDIO</p>
+        <h1 id="practice-title">Speak. Reflect. <em>Grow.</em></h1>
+        <p className="hero-description">讲台上的自信，是练出来的。<br />从一次练习开始，让表达更像你自己。</p>
+      </section>
+      <div className="practice-layout">
+        <motion.div
+          className="record-card"
+          initial={{ y: 22, opacity: 0 }}
+          animate={{ y: 0, opacity: 1 }}
+          transition={{ type: "spring", stiffness: 260, damping: 24 }}
+        >
+          <h2>留下一次练习</h2>
+          <p className="muted">录一段英文演讲，看它卡在哪。</p>
 
-        <label className="field-label">场景</label>
-        <div className="scenario-toggle" role="radiogroup" aria-label="练习场景">
-          {(
-            [
-              { id: "speech", title: "演讲", desc: "" },
-              { id: "interview", title: "问答演练", desc: "" },
-            ] as const
-          ).map((s) => (
-            <motion.button
-              key={s.id}
-              type="button"
-              role="radio"
-              aria-checked={scenario === s.id}
-              className={`scenario-chip ${scenario === s.id ? "active" : ""}`}
-              onClick={() => setScenario(s.id)}
-              disabled={recording || busy || requesting}
-              whileTap={{ scale: 0.96 }}
-            >
-              <span className="scenario-title">{s.title}</span>
-              {s.desc && <span className="scenario-desc">{s.desc}</span>}
-            </motion.button>
-          ))}
-        </div>
-
-        <label className="field-label">题目</label>
-        <input
-          className="question-input"
-          value={question}
-          onChange={(e) => updateQuestion(e.target.value)}
-          placeholder="例如：Tell us about your best project this semester."
-          disabled={recording || busy || requesting}
-        />
-
-        <div className={`mic-zone ${recording ? "is-recording" : ""}`}>
-          {camOn && camStatus === "ready" && (
-            <motion.video
-              ref={videoRef}
-              className="cam-preview"
-              muted
-              playsInline
-              initial={{ opacity: 0, scale: 0.96 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.3 }}
-            />
-          )}
-          <motion.button
-            className={`mic-btn ${recording ? "recording" : ""}`}
-            onClick={recording ? stop : start}
-            disabled={busy || requesting}
-            aria-label={recording ? "停止录音" : "开始录音"}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.92 }}
-            transition={{ type: "spring", stiffness: 400, damping: 18 }}
-          >
-            {recording ? <span className="mic-stop" /> : <MicIcon />}
-          </motion.button>
-          <div className="timer">{mm}:{ss}</div>
-          <div className="meter" aria-hidden>
-            {levels.map((v, i) => (
-              <i key={i} style={{ height: `${6 + v * 42}px` }} />
+          <label className="field-label">场景</label>
+          <div className="scenario-toggle" role="radiogroup" aria-label="练习场景">
+            {(
+              [
+                { id: "speech", title: "演讲", desc: "" },
+                { id: "interview", title: "问答演练", desc: "" },
+              ] as const
+            ).map((s) => (
+              <motion.button
+                key={s.id}
+                type="button"
+                role="radio"
+                aria-checked={scenario === s.id}
+                className={`scenario-chip ${scenario === s.id ? "active" : ""}`}
+                onClick={() => setScenario(s.id)}
+                disabled={recording || busy || requesting}
+                whileTap={{ scale: 0.96 }}
+              >
+                <span className="scenario-title">{s.title}</span>
+                {s.desc && <span className="scenario-desc">{s.desc}</span>}
+              </motion.button>
             ))}
           </div>
-        </div>
 
-        <p className="muted small">
-          {recording ? "正在聆听…" : requesting ? "等待麦克风授权…" : "点麦克风开始，或"}　
-          <label className="file-link">
-            上传录音
-            <input
-              type="file"
-              accept="audio/*"
-              style={{ display: "none" }}
-              disabled={recording || busy || requesting}
-              onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
-            />
-          </label>
-        </p>
+          <label className="field-label" htmlFor="practice-topic">题目</label>
+          <input
+            className="question-input"
+            id="practice-topic"
+            value={question}
+            onChange={(e) => updateQuestion(e.target.value)}
+            placeholder="例如：Tell us about your best project this semester."
+            disabled={recording || busy || requesting}
+          />
 
-        <button
-          type="button"
-          className={`cam-toggle ${camOn ? "on" : ""}`}
-          onClick={() => void toggleCam()}
-          disabled={recording || busy || requesting}
-        >
-          {camStatus === "loading"
-            ? "视觉模型加载中…"
-            : camStatus === "error"
-              ? "摄像头不可用，仅录音"
-              : camOn
-                ? "摄像头已开启"
-                : "开启摄像头（眼神与表情）"}
-        </button>
-        {camOn && <p className="muted small">画面仅在本机分析，不上传。</p>}
+          <div className={`mic-zone ${recording ? "is-recording" : ""}`}>
+            {camOn && camStatus === "ready" && (
+              <motion.video
+                ref={videoRef}
+                className="cam-preview"
+                muted
+                playsInline
+                initial={{ opacity: 0, scale: 0.96 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.3 }}
+              />
+            )}
+            <motion.button
+              className={`mic-btn ${recording ? "recording" : ""}`}
+              onClick={recording ? stop : start}
+              disabled={busy || requesting}
+              aria-label={recording ? "停止录音" : "开始录音"}
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.92 }}
+              transition={{ type: "spring", stiffness: 400, damping: 18 }}
+            >
+              {recording ? <span className="mic-stop" /> : <MicIcon />}
+            </motion.button>
+            <div className="timer">{mm}:{ss}</div>
+            <div className="meter" aria-hidden>
+              {levels.map((v, i) => (
+                <i key={i} style={{ height: `${6 + v * 42}px` }} />
+              ))}
+            </div>
+          </div>
 
-        {error && <div className="error">{error}</div>}
-      </motion.div>
+          <p className="muted small" role="status">
+            {recording ? "正在聆听…" : requesting ? "等待麦克风授权…" : "点麦克风开始，或"}　
+            <label className="file-link">
+              上传录音
+              <input
+                type="file"
+                accept="audio/*"
+                className="upload-input"
+                disabled={recording || busy || requesting}
+                onChange={(e) => e.target.files?.[0] && onUpload(e.target.files[0])}
+              />
+            </label>
+          </p>
+
+          <button
+            type="button"
+            className={`cam-toggle ${camOn ? "on" : ""}`}
+            onClick={() => void toggleCam()}
+            disabled={recording || busy || requesting}
+          >
+            {camStatus === "loading"
+              ? "视觉模型加载中…"
+              : camStatus === "error"
+                ? "摄像头不可用，仅录音"
+                : camOn
+                  ? "摄像头已开启"
+                  : "开启摄像头（眼神与表情）"}
+          </button>
+          {camOn && <p className="muted small">画面仅在本机分析，不上传。</p>}
+
+          {error && <div className="error">{error}</div>}
+        </motion.div>
+        <aside className="practice-guide" aria-label="练习指南">
+          <p className="eyebrow">A LITTLE PRACTICE, A LITTLE CLOSER</p>
+          <h2>让每一次开口，<br /><em>都有收获。</em></h2>
+          <div className="guide-step"><span>01</span><div><h3>说一段，做自己</h3><p>演讲或问答，选一个场景。录下你的英文，也可以上传已有录音。</p></div></div>
+          <div className="guide-step"><span>02</span><div><h3>听见表达的细节</h3><p>回到卡壳的那一秒，看清填充词、停顿和语调，读懂中文点评。</p></div></div>
+          <div className="guide-step"><span>03</span><div><h3>再说一次，更进一步</h3><p>跟读更自然的表达，重录一句。从练习历史，看见自己的变化。</p></div></div>
+          <p className="guide-note">按自己的节奏练习。摄像头可选，画面仅在本机分析。</p>
+        </aside>
+      </div>
     </div>
   );
 }

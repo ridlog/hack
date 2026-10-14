@@ -3,9 +3,11 @@
 ## Source of truth
 
 Status: Active
-Date: 2026-10-04
+Date: 2026-10-07
 Product surfaces: beta login, recording view, processing state, review view, coach report, analysis accordion, transcript, playback bar, F1 say-it-better flow, F2 history and progress view.
 Evidence reviewed: `handoff.md` sections 1-5, `docs/FEATURES.md`, `frontend/package.json`, `frontend/src/App.tsx`, `frontend/src/styles.css`, `frontend/src/components/RecordView.tsx`, `frontend/src/components/ReviewView.tsx`, `frontend/src/components/CoachReport.tsx`, `frontend/src/components/AnalysisPanel.tsx`, `frontend/src/components/StatsStrip.tsx`, `frontend/src/components/RateChart.tsx`, `frontend/src/lib/api.ts`, recent git history, `frontend/public/logo.svg`, `docs/assets/logo-lockup.svg`, root coordination notes on F1 implementation choices and F2 session ownership, in-app mobile baseline screenshot at 463px width.
+Reference reviewed: https://anotify.space/#/ (live browser): mint-to-cream-to-peach gradient, navy editorial serif title, italic emphasis, translucent rounded instruction panel, generous spacing. This redesign adapts that visual language to the existing elo practice workflows.
+
 Evidence absent: no Storybook, no formal screenshot baseline suite, no product analytics, no formal brand guide beyond the current CSS and product docs.
 
 ## Brand
@@ -14,7 +16,7 @@ Personality: calm Chinese coach for English presentation practice; precise, priv
 
 Trust signals: evidence-first feedback, clickable timestamps, local-only video analysis, clear beta gate, short Chinese explanations, English examples that can be copied into speech practice, visible fallback states when AI/TTS/microphone paths fail.
 
-Avoid: ranking users against others, shame scores, judgmental emotion labels, real-event live prompting, verbose AI teaching copy, stock education visuals, generic white SaaS dashboards, purple-blue AI gradients, decorative blobs, and marketing hero layouts.
+Avoid: ranking users against others, shame scores, judgmental emotion labels, real-event live prompting, verbose AI teaching copy, stock education visuals, generic white SaaS dashboards, purple-blue AI gradients, decorative blobs, and unrelated marketing content. An editorial heading may introduce the practice workspace.
 
 ## Product goals
 
@@ -57,8 +59,8 @@ Contexts of use: laptop or desktop before rehearsal, phone for quick practice, c
 ## Information architecture
 
 Current screens:
-- Login: invitation-only access.
-- Record: scenario toggle, topic input, microphone, upload, optional camera.
+- Login: editorial introduction plus invitation-only access form.
+- Record: serif introduction, two-column recording workspace and numbered practice guide; scenario toggle, topic input, microphone, upload, optional camera.
 - Processing: staged analysis feedback.
 - Review: session header, stats strip, timeline, coach report, analysis accordion, transcript, fixed playback bar.
 
@@ -90,7 +92,7 @@ Practice in place: avoid moving users away from the moment that motivated practi
 
 Quiet confidence: reinforcement should be specific, restrained, and evidence-bound. Without measured comparison evidence, F1 rerecord completion uses neutral copy only, never a public score or humiliating grade.
 
-Apple-like restraint: use fewer surfaces, tighter text, high contrast, clear affordances, spring-based motion, soft blur, and precise spacing. Let motion and layout feel polished without adding decorative noise.
+Editorial clarity: use the Anotify reference’s serif headings, italic emphasis, generous spacing, pastel background and translucent panels. Keep practical controls immediately accessible and feedback evidence-bound.
 
 Privacy as UI: camera and audio handling must be visible in context, not hidden in settings.
 
@@ -98,13 +100,13 @@ Mobile stays useful: the main task should work on phone width, including history
 
 ## Visual language
 
-Color: keep the existing dark studio palette from `frontend/src/styles.css`: `--bg #0e1013`, `--panel #161a20`, `--panel-2 #1c2128`, `--border #2a313b`, `--text #e8ebf0`, `--muted #98a2b3`, `--amber #f2b544`, `--teal #39d3bb`, `--rose #f2708a`. Amber is the primary coaching/action color, teal is improvement/evidence, rose is warning or speech-scenario emphasis. Add any new colors as CSS variables only when a metric needs semantic distinction.
+Color: light mint, cream and peach page gradient with deep ink text; translucent warm-white panels. Shared semantic accent tokens remain named --amber, --teal and --rose for compatibility, with darker values suitable for light surfaces. Exact values live in frontend/src/styles.css.
 
-Typography: the existing stack is Apple system plus PingFang. Preserve it for native Apple-like rendering and Chinese readability. Use the existing mono stack for numbers, timestamps, metrics, and chart labels. Do not introduce a new font dependency for F1/F2 unless a broader brand refresh is approved.
+Typography: Georgia/Times serif for English editorial headings, Songti/PingFang fallbacks for Chinese headings, existing system sans for controls and body, system mono for timestamps and metrics. No remote fonts.
 
-Spacing: current rhythm uses 10-14px controls, 14px panel radius, 18-20px panel padding, 26-28px page padding. F1/F2 should reuse this rhythm; dense coaching controls should favor 8-12px gaps.
+Spacing: generous page intro; centered 1240px workspace. Desktop recording card and numbered guide use two columns; mobile stacks them. Review remains evidence-dense.
 
-Shape and elevation: keep cards and panels restrained. Current `--radius` is 14px; repeated small controls can use 8-10px. Avoid nested cards. Use inline trays, dividers, and subtle borders instead of stacking floating containers.
+Shape and elevation: translucent panels, fine borders, 16px principal panel corners, subtle shadows. Avoid deeply nested cards.
 
 Motion: existing Framer Motion patterns use 0.22s page fades and spring cards around stiffness 260-320, damping 24-26. New interactions should use the same feel. High-impact moments: opening the F1 rehearsal tray, recording start/stop, comparison track completion, metric change on history load. Use `prefers-reduced-motion` to remove pulsing and spring travel.
 
@@ -144,7 +146,7 @@ Keyboard and focus:
 - Keep radio semantics for scenario chips and use tab/arrow behavior if the control becomes more complex.
 
 Contrast:
-- Preserve high-contrast text on dark surfaces.
+- Preserve high-contrast ink text on light surfaces; accents must have sufficient contrast.
 - Rose and teal text must stay legible against panel backgrounds.
 - Trend charts need shape, labels, or markers in addition to color.
 
@@ -268,3 +270,7 @@ Testing and screenshots:
 - The UI compares the latest valid metric to the previous valid metric in the same scenario. The weekly card uses the local Monday calendar week and short static English replacement phrases with source-session links.
 - Charts have numeric/date axes, null gaps, single visible points and 44px keyboard/touch point controls. Desktop and 375px phone-width QA confirm readable controls, horizontal chart scrolling and no page overflow.
 - Route changes cancel review loads; decoding stays busy. Every practice callback keeps the originating route generation so an older upload cannot override a later page or practice.
+
+## Frontend redesign verification
+
+Branch: codex/frontend-anotify-redesign. Existing recording, upload, auth, review, playback, sentence practice and owner-scoped history contracts remain in place. No UI dependencies added. Upload input remains keyboard accessible; topic and login inputs have associated labels. Historical component tests pin their fixture week to avoid calendar-dependent failures.
