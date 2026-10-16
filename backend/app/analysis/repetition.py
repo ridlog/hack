@@ -67,7 +67,7 @@ def detect_opener_patterns(sentences: list[Sentence], min_count: int = 3) -> lis
                     type="opener",
                     start=start,
                     end=end,
-                    detail=f'连续 {count} 句以 "{raw}" 开头',
+                    detail=f'{count} sentences start with "{raw}"',
                 )
             )
     return moments
@@ -90,7 +90,7 @@ def detect_crutch_words(words: list[Word], min_count: int = 4) -> list[Moment]:
                     type="crutch",
                     start=words[i].start,
                     end=words[i].end,
-                    detail=f'"{tok}" 出现 {count} 次',
+                    detail=f'"{tok}" occurs {count} times',
                     word_indexes=[i, i],
                 )
             )

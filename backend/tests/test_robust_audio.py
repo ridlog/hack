@@ -55,7 +55,7 @@ def test_asr_failure_returns_502_not_500(tmp_path, monkeypatch):
         data={"question": "q"},
     )
     assert r.status_code == 502
-    assert "转写" in r.json()["detail"]
+    assert "Transcription failed" in r.json()["detail"]
 
 
 def test_garbage_audio_still_reaches_analysis(tmp_path, monkeypatch):

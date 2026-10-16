@@ -54,7 +54,7 @@ class BetaGateMiddleware(BaseHTTPMiddleware):
         if path in self.OPEN_PATHS or request.session.get("beta") == "ok":
             return await call_next(request)
         if path.startswith("/api/"):
-            return JSONResponse({"detail": "需要内测账号登录"}, status_code=401)
+            return JSONResponse({"detail": "Please sign in with your beta account."}, status_code=401)
         return await call_next(request)
 
 
@@ -93,7 +93,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
     beta_password = os.environ.get("ELO_BETA_PASSWORD", "")
     beta_enabled = bool(beta_user and beta_password)
 
-    app = FastAPI(title="elo · 面试表达教练", docs_url="/api/docs")
+    app = FastAPI(title="elo · Communication Coach", docs_url="/api/docs")
     # 顺序很重要：starlette add_middleware 是前插，后加的在外层。
     # Session 必须在 BetaGate 外层先解析 cookie，BetaGate 才能读到 session。
     if beta_enabled:
@@ -112,14 +112,14 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         attempts = [ts for ts in login_failures.get(ip, []) if now - ts < 600]
         login_failures[ip] = attempts
         if len(attempts) >= 5:
-            raise HTTPException(status_code=429, detail="尝试次数过多，请 10 分钟后再试")
+            raise HTTPException(status_code=429, detail="Too many attempts. Please try again in 10 minutes.")
         if body.username == beta_user and body.password == beta_password:
             login_failures.pop(ip, None)
             request.session["beta"] = "ok"
             _ensure_owner(request)
             return {"ok": True}
         attempts.append(now)
-        raise HTTPException(status_code=401, detail="账号或密码错误")
+        raise HTTPException(status_code=401, detail="Incorrect username or password.")
 
     @app.post("/api/logout")
     async def logout(request: Request):
@@ -151,7 +151,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         gaze: str = Form(default=""),
     ):
         if scenario not in ("interview", "speech"):
-            raise HTTPException(status_code=422, detail="scenario 必须是 interview 或 speech")
+            raise HTTPException(status_code=422, detail="Scenario must be interview or speech.")
         owner = _ensure_owner(request)
         audio_bytes = audio.file.read()
         sid = uuid.uuid4().hex[:12]
@@ -173,7 +173,7 @@ def create_app(asr=None, coach=None, data_dir: str | None = None) -> FastAPI:
         try:
             words = asr.transcribe(audio_path)
         except Exception as exc:
-            raise HTTPException(status_code=502, detail=f"转写失败，请稍后重试（{type(exc).__name__}）") from exc
+            raise HTTPException(status_code=502, detail=f"Transcription failed. Please try again later ({type(exc).__name__}).") from exc
         result = analyze(words, scenario=scenario)
         from app.analysis.prosody import analyze_prosody
 

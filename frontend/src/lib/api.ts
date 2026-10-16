@@ -155,19 +155,19 @@ export async function submitAudio(
     form.append("gaze", JSON.stringify(gazeSeries));
   }
   const resp = await fetch("/api/sessions", { method: "POST", body: form, signal });
-  if (!resp.ok) throw new Error(`上传失败 (${resp.status})`);
+  if (!resp.ok) throw new Error(`Upload failed (${resp.status})`);
   return resp.json();
 }
 
 export async function fetchSession(id: string, signal?: AbortSignal): Promise<SessionT> {
   const resp = await fetch(`/api/sessions/${id}`, { signal });
-  if (!resp.ok) throw new Error(`加载失败 (${resp.status})`);
+  if (!resp.ok) throw new Error(`Load failed (${resp.status})`);
   return resp.json();
 }
 
 export async function fetchHistory(signal?: AbortSignal): Promise<HistoryResponseT> {
   const resp = await fetch("/api/history", { signal });
-  if (!resp.ok) throw new Error(`练习历史加载失败 (${resp.status})`);
+  if (!resp.ok) throw new Error(`Practice history failed to load (${resp.status})`);
   const data = await resp.json();
   return {
     retention_days: Number(data?.retention_days ?? 0),
@@ -201,7 +201,7 @@ export interface AuthState {
 
 export async function authMe(signal?: AbortSignal): Promise<AuthState> {
   const resp = await fetch("/api/auth/me", { signal });
-  if (!resp.ok) throw new Error(`状态检查失败 (${resp.status})`);
+  if (!resp.ok) throw new Error(`Status check failed (${resp.status})`);
   return resp.json();
 }
 
@@ -213,6 +213,6 @@ export async function login(username: string, password: string): Promise<void> {
   });
   if (!resp.ok) {
     const detail = await resp.json().then((d) => d?.detail).catch(() => null);
-    throw new Error(detail ?? (resp.status === 401 ? "账号或密码错误" : `登录失败 (${resp.status})`));
+    throw new Error(detail ?? (resp.status === 401 ? "Incorrect username or password" : `Sign-in failed (${resp.status})`));
   }
 }

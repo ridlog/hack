@@ -39,10 +39,10 @@ export interface WeeklyCrutch {
 }
 
 export const METRICS: MetricDefinition[] = [
-  { key: "filler_rate", label: "填充词率", unit: "%", precision: 1, lowerIsBetter: true, empty: "这次没有可用词数。" },
-  { key: "note_ratio", label: "低头占比", unit: "%", precision: 1, lowerIsBetter: true, empty: "这次没有眼神证据。" },
-  { key: "pitch_range", label: "语调跨度", unit: "st", precision: 1, lowerIsBetter: false, empty: "这次没有有效音高。" },
-  { key: "net_wpm", label: "净语速", unit: "wpm", precision: 0, lowerIsBetter: null, empty: "这次没有有效语速。" },
+  { key: "filler_rate", label: "Filler rate", unit: "%", precision: 1, lowerIsBetter: true, empty: "No word count available." },
+  { key: "note_ratio", label: "Looking down", unit: "%", precision: 1, lowerIsBetter: true, empty: "No gaze data available." },
+  { key: "pitch_range", label: "Pitch range", unit: "st", precision: 1, lowerIsBetter: false, empty: "No pitch data available." },
+  { key: "net_wpm", label: "Net pace", unit: "wpm", precision: 0, lowerIsBetter: null, empty: "No pace data available." },
 ];
 
 export const historyMetrics = Object.fromEntries(METRICS.map((metric) => [metric.key, metric])) as Record<
@@ -175,7 +175,7 @@ export function replacementForCrutch(word: string): string {
 }
 
 export function formatMetric(value: number | null, metric: HistoryMetricKey): string {
-  if (value === null) return "证据不足";
+  if (value === null) return "Not enough data";
   const definition = metricDefinition(metric);
   if (metric === "net_wpm") return `${value.toFixed(0)}wpm`;
   if (metric === "pitch_range") return `${value.toFixed(definition.precision)}st`;
@@ -192,8 +192,8 @@ export function formatDuration(seconds: number): string {
 
 export function formatDate(value: string | Date): string {
   const date = typeof value === "string" ? new Date(value) : value;
-  if (Number.isNaN(date.getTime())) return "日期未记录";
-  return new Intl.DateTimeFormat("zh-CN", { month: "short", day: "numeric" }).format(date);
+  if (Number.isNaN(date.getTime())) return "Date unavailable";
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(date);
 }
 
 export function shortDate(iso: string): string {

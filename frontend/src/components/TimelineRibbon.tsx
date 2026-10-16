@@ -30,7 +30,7 @@ export default function TimelineRibbon(props: {
           props.onSeek(((e.clientX - rect.left) / rect.width) * props.duration);
         }}
         role="slider"
-        aria-label="时间轴"
+        aria-label="Timeline"
         aria-valuemin={0}
         aria-valuemax={Math.round(props.duration)}
       >
@@ -64,9 +64,9 @@ export default function TimelineRibbon(props: {
         ))}
       </div>
       <div className="legend">
-        <span><i style={{ background: "var(--teal)" }} />停顿</span>
-        <span><i style={{ background: "var(--amber)" }} />填充词/弱化词</span>
-        <span><i style={{ background: "var(--rose)" }} />重复/句式/低头</span>
+        <span><i style={{ background: "var(--teal)" }} />Pauses</span>
+        <span><i style={{ background: "var(--amber)" }} />Fillers / weak fillers</span>
+        <span><i style={{ background: "var(--rose)" }} />Repetition / phrasing / looking down</span>
       </div>
     </div>
   );

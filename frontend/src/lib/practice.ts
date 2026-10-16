@@ -46,12 +46,12 @@ export function createObjectUrlStore(
 
 export function buildOriginalClip(sentences: SentenceT[], quote: string, quoteTime: number | null): OriginalClipResult {
   if (quoteTime == null) {
-    return { ok: false, reason: "这条建议没有原句时间戳，暂时不能播放原声。" };
+    return { ok: false, reason: "The original clip has no timestamp. Listen to the model and record a take." };
   }
 
   const quoteTokens = tokenize(quote);
   if (quoteTokens.length === 0) {
-    return { ok: false, reason: "没有在转写里精确定位这句原话，先听示范和重录。" };
+    return { ok: false, reason: "The original quote could not be located precisely. Listen to the model and record a take." };
   }
 
   const words = sentences.flatMap((sentence) => sentence.words).sort((a, b) => a.start - b.start);
@@ -72,7 +72,7 @@ export function buildOriginalClip(sentences: SentenceT[], quote: string, quoteTi
   const nearest = matches.sort((a, b) => distanceToClip(a, quoteTime) - distanceToClip(b, quoteTime))[0];
   if (nearest) return nearest;
 
-  return { ok: false, reason: "没有在转写里精确定位这句原话，先听示范和重录。" };
+  return { ok: false, reason: "The original quote could not be located precisely. Listen to the model and record a take." };
 }
 
 function distanceToClip(clip: OriginalClip, t: number): number {

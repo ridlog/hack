@@ -32,7 +32,7 @@ export default function CoachReport(props: {
       variants={{ hidden: {}, show: { transition: { staggerChildren: 0.09, delayChildren: 0.15 } } }}
     >
       <motion.section className="panel" variants={sectionV}>
-        <div className="panel-title num">00 · 小结</div>
+        <div className="panel-title num">00 · Summary</div>
         <ul className="summary">
           {coach.summary_zh.map((line, i) => (
             <li key={i}>{line}</li>
@@ -41,8 +41,8 @@ export default function CoachReport(props: {
       </motion.section>
 
       <motion.section className="panel" variants={sectionV}>
-        <div className="panel-title num">01 · 做得好</div>
-        {coach.strengths.length === 0 && <p className="muted">这一段没有特别突出之处，先完整讲顺。</p>}
+        <div className="panel-title num">01 · Strengths</div>
+        {coach.strengths.length === 0 && <p className="muted">Focus on delivering your ideas clearly from start to finish.</p>}
         {coach.strengths.map((c, i) => (
           <motion.div key={i} variants={cardV}>
             <Strength card={c} onSeek={props.onSeek} />
@@ -51,8 +51,8 @@ export default function CoachReport(props: {
       </motion.section>
 
       <motion.section className="panel" variants={sectionV}>
-        <div className="panel-title num">02 · 需要改进</div>
-        {coach.growth_areas.length === 0 && <p className="muted">没有检出明显问题。</p>}
+        <div className="panel-title num">02 · Next steps</div>
+        {coach.growth_areas.length === 0 && <p className="muted">No clear issues detected.</p>}
         {coach.growth_areas.map((c, i) => (
           <motion.div key={i} variants={cardV}>
             <Growth
@@ -71,8 +71,8 @@ export default function CoachReport(props: {
       </motion.section>
 
       <motion.section className="panel" variants={sectionV}>
-        <div className="panel-title num">03 · 追问预演</div>
-        <p className="muted small">{props.scenario === "speech" ? "观众可能会问：" : "面试官可能会问："}</p>
+        <div className="panel-title num">03 · Follow-up practice</div>
+        <p className="muted small">{props.scenario === "speech" ? "Your audience might ask:" : "Your interviewer might ask:"}</p>
         <ol className="followups">
           {coach.follow_ups.map((q, i) => (
             <li key={i}>{q}</li>
@@ -86,7 +86,7 @@ export default function CoachReport(props: {
 function TimeChip({ t, onSeek }: { t: number | null; onSeek: (t: number) => void }) {
   if (t == null) return null;
   return (
-    <button className="time-chip mono" onClick={() => onSeek(Math.max(0, t - 0.3))} title="回放这一句">
+    <button className="time-chip mono" onClick={() => onSeek(Math.max(0, t - 0.3))} title="Replay this sentence">
       {t.toFixed(1)}s ▸
     </button>
   );
@@ -134,7 +134,7 @@ function Growth({
       <p className="why">{card.why_zh}</p>
       {(card.fix_en || card.fix_zh) && (
         <div className="fix">
-          <div className="fix-label">✎ 试着这样说</div>
+          <div className="fix-label">✎ Try saying it this way</div>
           {card.fix_en && <p className="fix-en">{card.fix_en}</p>}
           {card.fix_zh && <p className="fix-zh muted">{card.fix_zh}</p>}
           {card.fix_en && (

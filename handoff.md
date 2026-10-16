@@ -87,7 +87,7 @@ Moment，教练卡片=coach 字段，逐句高亮=words+word_indexes。
 # ELO_LLM_MODEL=z-ai/glm-5.3-flash
 ```
 提示词在 `backend/app/llm.py`（`_SYSTEM_PROMPT_BASE` + `_RUBRICS` 按场景分支；约束：
-quote_en 必须逐字引用原文、中文结论英文改写、why_zh ≤25 字、只输出 JSON）。
+quote_en 必须逐字引用原文、英文结论与改写、why_zh ≤25 words、只输出 JSON；summary_zh/why_zh/fix_zh 仅保留历史字段名）。
 LLM 是 slow 教练：两阶段返回，后台线程生成（并发信号量 3），失败自动回落规则引擎。
 
 ### 部署（每次功能完成后必做）

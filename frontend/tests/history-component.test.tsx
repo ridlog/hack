@@ -71,7 +71,7 @@ describe("HistoryView", () => {
     fetchMock.mockReturnValueOnce(new Promise(() => undefined));
     renderHistory();
 
-    expect(screen.getByRole("status").textContent).toContain("正在加载练习历史");
+    expect(screen.getByRole("status").textContent).toContain("Loading practice history");
     expect(screen.getAllByTestId("history-skeleton-row")).toHaveLength(3);
   });
 
@@ -80,8 +80,8 @@ describe("HistoryView", () => {
     mockFetchOnce(okHistory);
     renderHistory();
 
-    expect(await screen.findByText("练习历史加载失败，请稍后重试。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "重试" }));
+    expect(await screen.findByText("Unable to load practice history. Please try again.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Retry" }));
 
     expect(await screen.findByText("Close the presentation with a clear ask")).toBeTruthy();
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -91,8 +91,8 @@ describe("HistoryView", () => {
     mockFetchOnce({ sessions: [], retention_days: 30 });
     renderHistory();
 
-    expect(await screen.findByText("每一次练习，都算数。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "开始新练习" }));
+    expect(await screen.findByText("Every practice counts.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Start a new practice" }));
     expect(onNewPractice).toHaveBeenCalledTimes(1);
   });
 
@@ -101,24 +101,24 @@ describe("HistoryView", () => {
     renderHistory();
 
     expect(await screen.findByText("Close the presentation with a clear ask")).toBeTruthy();
-    expect(screen.getByText("较上次演讲 -6.0 个百分点")).toBeTruthy();
+    expect(screen.getByText("vs. previous speech: -6.0 percentage points")).toBeTruthy();
     expect(screen.getByText("actually")).toBeTruthy();
     expect(screen.getByText("The key point is...")).toBeTruthy();
 
-    fireEvent.click(screen.getByRole("radio", { name: "净语速" }));
+    fireEvent.click(screen.getByRole("radio", { name: "Net pace" }));
     expect(screen.getAllByText("116wpm").length).toBeGreaterThan(0);
 
-    const chart = screen.getByLabelText("进步曲线");
+    const chart = screen.getByLabelText("Progress over time");
     const point = within(chart).getByRole("button", { name: /Close the presentation/ });
     fireEvent.focus(point);
     expect(screen.getByRole("tooltip").textContent).toContain("Close the presentation");
     fireEvent.click(point);
     expect(onOpenSession).toHaveBeenCalledWith("new");
 
-    fireEvent.click(within(screen.getByLabelText("全部练习")).getByRole("button", { name: /Open a presentation/ }));
+    fireEvent.click(within(screen.getByLabelText("All practices")).getByRole("button", { name: /Open a presentation/ }));
     expect(onOpenSession).toHaveBeenCalledWith("old");
 
-    fireEvent.click(screen.getAllByRole("button", { name: "看来源" })[0]);
+    fireEvent.click(screen.getAllByRole("button", { name: "View source" })[0]);
     expect(onOpenSession).toHaveBeenCalled();
   });
 

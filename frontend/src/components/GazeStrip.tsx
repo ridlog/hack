@@ -26,7 +26,7 @@ export default function GazeStrip(props: { points: GazePointT[]; duration: numbe
     return { x: x0, w: Math.max(x1 - x0, 2), fill };
   };
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="rate-chart" role="img" aria-label="扫视条带">
+    <svg viewBox={`0 0 ${W} ${H}`} className="rate-chart" role="img" aria-label="Gaze timeline">
       {points.map((_, i) => {
         const s = seg(i);
         return <rect key={i} x={s.x} y={0} width={s.w} height={H} fill={s.fill} opacity={s.fill === "var(--border)" ? 0.5 : 0.85} />;

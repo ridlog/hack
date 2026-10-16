@@ -16,7 +16,7 @@ export default function LoginView() {
       await login(username.trim(), password);
       window.location.reload(); // 登录态由 Cookie 承载，整页刷新走正常入口
     } catch (err) {
-      setError(err instanceof Error ? err.message : "登录失败");
+      setError(err instanceof Error ? err.message : "Sign-in failed");
       setBusy(false);
     }
   };
@@ -26,12 +26,12 @@ export default function LoginView() {
       <section className="login-intro">
         <p className="eyebrow">YOUR ENGLISH SPEAKING STUDIO</p>
         <h1>Find your voice.<br /><em>One practice at a time.</em></h1>
-        <p>录下英文，听见细节。让下一次开口，多一点自信。</p>
+        <p>Record, review, and speak with more confidence.</p>
       </section>
       <form className="record-card login-card" onSubmit={submit}>
-        <h2>elo 内测中</h2>
-        <p className="muted">凭邀请进入。</p>
-        <label className="field-label" htmlFor="login-username">账号</label>
+        <h2>elo private beta</h2>
+        <p className="muted">Sign in with your invitation.</p>
+        <label className="field-label" htmlFor="login-username">Username</label>
         <input
           className="question-input"
           id="login-username"
@@ -40,7 +40,7 @@ export default function LoginView() {
           autoComplete="username"
           autoFocus
         />
-        <label className="field-label" htmlFor="login-password">密码</label>
+        <label className="field-label" htmlFor="login-password">Password</label>
         <input
           className="question-input"
           id="login-password"
@@ -50,7 +50,7 @@ export default function LoginView() {
           autoComplete="current-password"
         />
         <button className="login-btn" type="submit" disabled={busy || !username || !password}>
-          {busy ? "验证中…" : "进入练习"}
+          {busy ? "Signing in…" : "Sign in"}
         </button>
         {error && <div className="error">{error}</div>}
       </form>

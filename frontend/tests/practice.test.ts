@@ -42,7 +42,7 @@ describe("buildOriginalClip", () => {
   it("disables original evidence when timestamp is missing", () => {
     expect(buildOriginalClip(sentences, "say this", null)).toEqual({
       ok: false,
-      reason: "这条建议没有原句时间戳，暂时不能播放原声。",
+      reason: "The original clip has no timestamp. Listen to the model and record a take.",
     });
   });
 
@@ -111,7 +111,7 @@ describe("buildOriginalClip", () => {
   it("disables original evidence when quote cannot be matched exactly", () => {
     expect(buildOriginalClip(sentences, "say that better", 1.6)).toEqual({
       ok: false,
-      reason: "没有在转写里精确定位这句原话，先听示范和重录。",
+      reason: "The original quote could not be located precisely. Listen to the model and record a take.",
     });
   });
 });

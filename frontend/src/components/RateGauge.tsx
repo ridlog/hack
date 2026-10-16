@@ -19,7 +19,7 @@ function arcPath(fromWpm: number, toWpm: number, radius: number): string {
 export default function RateGauge({ wpm }: { wpm: number }) {
   const needle = pointAt(wpm, R - 16);
   return (
-    <svg viewBox="0 0 220 128" className="gauge" role="img" aria-label={`语速 ${Math.round(wpm)} 词每分钟`}>
+    <svg viewBox="0 0 220 128" className="gauge" role="img" aria-label={`Speaking pace ${Math.round(wpm)} words per minute`}>
       <path d={arcPath(WPM_MIN, WPM_MAX, R)} stroke="var(--border)" strokeWidth="10" fill="none" strokeLinecap="round" />
       <path d={arcPath(WPM_MIN, wpm, R)} stroke="var(--amber)" strokeWidth="10" fill="none" strokeLinecap="round" />
       <line
@@ -35,9 +35,9 @@ export default function RateGauge({ wpm }: { wpm: number }) {
       <text x={CX} y={CY - 18} textAnchor="middle" className="gauge-num mono">
         {Math.round(wpm)}
       </text>
-      <text x={14} y={124} className="gauge-label">缓慢</text>
-      <text x={CX} y={16} textAnchor="middle" className="gauge-label">对话式的</text>
-      <text x={206} y={124} textAnchor="end" className="gauge-label">快速</text>
+      <text x={14} y={124} className="gauge-label">Slow</text>
+      <text x={CX} y={16} textAnchor="middle" className="gauge-label">Conversational</text>
+      <text x={206} y={124} textAnchor="end" className="gauge-label">Fast</text>
     </svg>
   );
 }

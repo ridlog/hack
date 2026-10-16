@@ -18,7 +18,7 @@ def test_sustained_down_becomes_moment():
     assert len(r["moments"]) == 1
     m = r["moments"][0]
     assert m.type == "gaze"
-    assert "低头" in m.detail
+    assert "Looking at notes" in m.detail
     assert abs((m.end - m.start) - 3.0) < 0.4
     assert 0.25 < r["summary"].note_ratio < 0.45
 

@@ -2,6 +2,10 @@
 
 Base URL：`http://127.0.0.1:8000` · 交互式文档：`/api/docs`（FastAPI 自动生成）
 
+## 输出语言（2026-10-17）
+
+新生成的规则与 LLM 点评、时间轴说明、服务错误均使用英文。系统提示词和请求内容明确声明英文输出；生成字段含中文时拒绝该模型结果并保留英文规则反馈，原句引用不受该校验影响。为保持接口兼容，字段 `summary_zh`、`why_zh`、`fix_zh` 名称暂时保留，但新数据值为英文；`quote_en` 保留原始引用。已存历史报告保持原语言，不在读取时翻译。
+
 ## 会话
 
 ### `POST /api/sessions` — 上传音频，转写 + 分析 + 教练报告
@@ -37,7 +41,7 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
     { "type": "filler", "start": 0.0, "end": 0.4, "duration": null,
       "detail": "Um,", "sentence_index": 0, "word_indexes": [0, 0] },
     { "type": "pause", "start": 4.9, "end": 6.3, "duration": 1.4,
-      "detail": "停顿 1.4s", "sentence_index": 0, "word_indexes": null }
+      "detail": "Pause 1.4s", "sentence_index": 0, "word_indexes": null }
   ],
   "stats": {
     "duration_s": 16.7, "word_count": 42, "sentence_count": 5,
@@ -50,12 +54,12 @@ curl -X POST http://127.0.0.1:8000/api/sessions \
   "coach_pending": false,
   "coach": {
     "source": "heuristic",
-    "summary_zh": ["时长 17 秒，共 42 词，净语速 149 词/分钟。"],
+    "summary_zh": ["Duration 17 seconds, 42 words, net speaking rate 149 words per minute."],
     "strengths": [{ "quote_en": "…", "quote_time": 0.0, "why_zh": "…" }],
     "growth_areas": [{ "quote_en": "yeah.", "quote_time": 16.9,
-                       "why_zh": "结尾收得仓促…",
+                       "why_zh": "The ending feels rushed…",
                        "fix_en": "That's a quick snapshot of who I am — happy to dive deeper into any part.",
-                       "fix_zh": "用一句明确的收束句替代语气词结尾。" }],
+                       "fix_zh": "Finish with a clear closing sentence." }],
     "follow_ups": ["What drew you to this field in the first place?", "…", "…"]
   },
   "asr_model": "base.en"

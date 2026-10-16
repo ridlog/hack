@@ -18,25 +18,25 @@ export default function StatsStrip({ stats }: { stats: StatsT }) {
   const items = [
     {
       value: <AnimatedNumber value={stats.filler_count} />,
-      label: "填充词",
-      sub: stats.filler_count ? "um / em / 嗯…" : "干净",
+      label: "Fillers",
+      sub: stats.filler_count ? "um / uh / em…" : "None detected",
       cls: stats.filler_count >= 5 ? "warn" : "",
     },
     {
       value: <AnimatedNumber value={stats.pause_count} />,
-      label: "停顿",
-      sub: `累计 ${stats.pause_total_s.toFixed(1)}s`,
+      label: "Pauses",
+      sub: `Total ${stats.pause_total_s.toFixed(1)}s`,
       cls: stats.pause_total_s >= 6 ? "warn" : "",
     },
     {
       value: <AnimatedNumber value={stats.repeat_count} />,
-      label: "同词连用",
-      sub: stats.weak_filler_count ? `弱化词 ${stats.weak_filler_count} 次` : "无弱化词",
+      label: "Repetitions",
+      sub: stats.weak_filler_count ? `Weak fillers ${stats.weak_filler_count} times` : "No weak fillers",
       cls: stats.repeat_count >= 3 ? "warn" : "",
     },
     {
       value: <AnimatedNumber value={stats.net_wpm} />,
-      label: "净语速 wpm",
+      label: "Net pace wpm",
       sub: rateComment(stats.net_wpm),
       cls: "",
     },
@@ -68,7 +68,7 @@ export default function StatsStrip({ stats }: { stats: StatsT }) {
 
 function rateComment(wpm: number): string {
   if (wpm === 0) return "—";
-  if (wpm < 95) return "偏慢";
-  if (wpm > 185) return "偏快";
-  return "舒适";
+  if (wpm < 95) return "Slow";
+  if (wpm > 185) return "Fast";
+  return "Comfortable";
 }

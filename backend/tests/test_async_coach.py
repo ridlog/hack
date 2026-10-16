@@ -119,3 +119,30 @@ def test_slow_coach_failure_keeps_heuristic(tmp_path, monkeypatch):
         time.sleep(0.1)
     assert data["coach_pending"] is False
     assert data["coach"]["source"] == "heuristic"  # 兜底保留
+
+
+def test_chinese_llm_feedback_falls_back_to_english(tmp_path):
+    import json
+    import httpx
+    from app.llm import LLMCoach
+
+    def handler(request):
+        return httpx.Response(200, json={"choices": [{"message": {"content": json.dumps({
+            "summary_zh": ["中文反馈"], "strengths": [], "growth_areas": [], "follow_ups": []
+        })}}]})
+
+    coach = LLMCoach(api_key="test", base_url="https://test.invalid", transport=httpx.MockTransport(handler))
+    client = TestClient(create_app(asr=FakeASR(), coach=coach, data_dir=str(tmp_path)))
+    response = post_session(client)
+    assert response.status_code == 200
+    sid = response.json()["id"]
+    deadline = time.monotonic() + 3
+    while time.monotonic() < deadline:
+        data = client.get(f"/api/sessions/{sid}").json()
+        if not data["coach_pending"]:
+            break
+        time.sleep(0.01)
+    assert data["coach_pending"] is False
+    assert data["coach"]["source"] == "heuristic"
+    assert data["coach"]["summary_zh"]
+    assert not any("\u4e00" <= char <= "\u9fff" for char in json.dumps(data["coach"], ensure_ascii=False))

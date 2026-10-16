@@ -78,7 +78,7 @@ def analyze_gaze(series: list[dict]) -> dict:
                             start=round(down_start, 2),
                             end=round(end, 2),
                             duration=round(dur, 2),
-                            detail=f"低头看稿 {dur:.1f}s",
+                            detail=f"Looking at notes for {dur:.1f}s",
                         )
                     )
                     down_time += dur
@@ -94,7 +94,7 @@ def analyze_gaze(series: list[dict]) -> dict:
                     start=round(down_start, 2),
                     end=round(end, 2),
                     duration=round(dur, 2),
-                    detail=f"低头看稿 {dur:.1f}s",
+                    detail=f"Looking at notes for {dur:.1f}s",
                 )
             )
             down_time += dur

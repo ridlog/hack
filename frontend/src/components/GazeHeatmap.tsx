@@ -13,7 +13,7 @@ const sameCell = (s: GazePointT, c: Cell): boolean => {
 };
 
 const cellName = (row: number, col: number): string =>
-  `${["抬头", "平视", "低头"][row]}·${["左侧", "居中", "右侧"][col]}`;
+  `${["Looking up", "Level", "Looking down"][row]}·${["Left", "Center", "Right"][col]}`;
 
 /** 3x3 热区图（停留热度）+ 联动时间条。
  *  点格子 = 跳到首次看向那格并高亮该区的所有片段；播放时当前格子亮起。 */
@@ -33,7 +33,7 @@ export default function GazeHeatmap(props: {
 
   return (
     <div className="gaze-wrap">
-      <div className="gaze-grid" role="img" aria-label="视线九宫格：上抬头 中平视 下低头">
+      <div className="gaze-grid" role="img" aria-label="Gaze grid: looking up, level, and down">
         {[0, 1, 2].map((row) =>
           [0, 1, 2].map((col) => {
             const dwell = grid.cells[row][col];
@@ -44,7 +44,7 @@ export default function GazeHeatmap(props: {
               <button
                 key={`${row}-${col}`}
                 className={`gaze-cell${isLive ? " live" : ""}${isSelected ? " picked" : ""}`}
-                title={`${cellName(row, col)} · ${dwell.toFixed(1)}s${dwell > 0 ? " · 点击回放" : ""}`}
+                title={`${cellName(row, col)} · ${dwell.toFixed(1)}s${dwell > 0 ? " · Select to replay" : ""}`}
                 style={{
                   background:
                     dwell > 0

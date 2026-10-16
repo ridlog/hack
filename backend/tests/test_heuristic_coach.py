@@ -40,7 +40,7 @@ def test_heuristic_coach_evidence_based(w):
     assert any(c.quote_en.startswith("And") for c in coach.growth_areas)  # 句式依赖
     assert coach.strengths  # 至少一张优势卡
     for c in coach.growth_areas:
-        assert c.why_zh, "中文说明必须存在"
+        assert c.why_zh, "An explanation must be present"
         # 引用必须是转写原句的逐字片段
         assert any(c.quote_en in s.text for s in res.sentences)
 
@@ -70,7 +70,7 @@ def test_heuristic_coach_speech_followups_differ(w):
     assert all(q.strip() for q in speech.follow_ups)
 
 
-def test_heuristic_coach_summary_is_chinese(w):
+def test_heuristic_coach_explanations_are_english(w):
     res = analyze(build_transcript(w))
     coach = HeuristicCoach().coach(
         question="Tell me about a project.",
@@ -79,4 +79,23 @@ def test_heuristic_coach_summary_is_chinese(w):
         moments=res.moments,
     )
     assert coach.summary_zh
-    assert all(any("\u4e00" <= ch <= "\u9fff" for ch in line) for line in coach.summary_zh)
+    explanations = coach.summary_zh + [c.why_zh for c in coach.strengths + coach.growth_areas]
+    explanations += [c.fix_zh for c in coach.growth_areas if c.fix_zh]
+    assert all(not any("\u4e00" <= ch <= "\u9fff" for ch in line) for line in explanations)
+    assert all(not any("\u4e00" <= ch <= "\u9fff" for ch in m.detail) for m in res.moments)
+
+
+def test_english_feedback_covers_pause_repetition_and_crutch_words(w):
+    words = [
+        w("Actually", 0, 0.3), w("actually", 0.4, 0.7),
+        w("actually", 0.8, 1.1), w("actually", 1.2, 1.5),
+        w("I", 4.5, 4.8), w("built", 4.9, 5.2), w("it.", 5.3, 5.6),
+    ]
+    res = analyze(words)
+    assert {"pause", "repeat", "crutch"} <= {m.type for m in res.moments}
+    report = HeuristicCoach().coach("Tell me about your work.", res.sentences, res.stats, res.moments)
+    assert len(report.growth_areas) == 3
+    explanations = report.summary_zh + [c.why_zh for c in report.growth_areas]
+    explanations += [c.fix_zh for c in report.growth_areas if c.fix_zh]
+    explanations += [m.detail for m in res.moments]
+    assert all(not any("\u4e00" <= ch <= "\u9fff" for ch in line) for line in explanations)

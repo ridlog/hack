@@ -155,4 +155,4 @@ def test_gaze_moments_merged_into_timeline(client):
     assert r.status_code == 200
     gaze_moments = [m for m in r.json()["moments"] if m["type"] == "gaze"]
     assert len(gaze_moments) == 1
-    assert "低头" in gaze_moments[0]["detail"]
+    assert "Looking at notes" in gaze_moments[0]["detail"]

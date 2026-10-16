@@ -77,7 +77,7 @@ def detect_pauses(words: list[Word], min_pause: float = 1.2) -> list[Moment]:
                     start=a.end,
                     end=b.start,
                     duration=round(gap, 2),
-                    detail=f"停顿 {gap:.1f}s",
+                    detail=f"Pause {gap:.1f}s",
                     at_boundary=ends_sentence(a.text),
                 )
             )

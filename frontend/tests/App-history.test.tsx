@@ -18,7 +18,7 @@ afterEach(cleanup);
 it("history navigation and a trend deep link render the correct session", async () => {
   vi.mocked(fetchSession).mockResolvedValue({ id: "abc123" } as SessionT);
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "练习历史" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Practice history" }));
   expect(new URLSearchParams(window.location.search).get("view")).toBe("history");
   fireEvent.click(screen.getByRole("button", { name: "打开测试练习" }));
   await screen.findByRole("heading", { name: "复盘 abc123" });
@@ -35,9 +35,9 @@ it("history deep link works after auth and browser back restores history", async
   await screen.findByRole("heading", { name: "历史测试页" });
 });
 it("a failed review load leaves a recoverable history page", async () => {
-  vi.mocked(fetchSession).mockRejectedValue(new Error("加载失败 (404)"));
+  vi.mocked(fetchSession).mockRejectedValue(new Error("Load failed (404)"));
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "练习历史" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Practice history" }));
   fireEvent.click(screen.getByRole("button", { name: "打开测试练习" }));
   await screen.findByRole("alert");
   expect(screen.getByRole("heading", { name: "历史测试页" })).toBeTruthy();
@@ -47,9 +47,9 @@ it("leaving history cancels an in-flight review so it cannot steal the next scre
   let resolve!: (s: SessionT) => void;
   vi.mocked(fetchSession).mockImplementation(() => new Promise((r) => { resolve = r; }));
   render(<App />);
-  fireEvent.click(await screen.findByRole("button", { name: "练习历史" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Practice history" }));
   fireEvent.click(screen.getByRole("button", { name: "打开测试练习" }));
-  fireEvent.click(screen.getByRole("button", { name: "新练习" }));
+  fireEvent.click(screen.getByRole("button", { name: "New practice" }));
   await act(async () => { resolve({ id: "abc123" } as SessionT); });
   expect(screen.queryByRole("heading", { name: "复盘 abc123" })).toBeNull();
   expect(screen.getByRole("button", { name: "开始测试录音" })).toBeTruthy();
@@ -57,7 +57,7 @@ it("leaving history cancels an in-flight review so it cannot steal the next scre
 it("capture prevents navigation away until microphone work ends", async () => {
   render(<App />);
   fireEvent.click(await screen.findByRole("button", { name: "开始测试录音" }));
-  await waitFor(() => expect((screen.getByRole("button", { name: "练习历史" }) as HTMLButtonElement).disabled).toBe(true));
+  await waitFor(() => expect((screen.getByRole("button", { name: "Practice history" }) as HTMLButtonElement).disabled).toBe(true));
 });
 it("browser back during analysis prevents the old upload from stealing history", async () => {
   render(<App />);

@@ -141,39 +141,39 @@ afterEach(() => {
 describe("Say-it-better practice panel", () => {
   it("opens from fix_en, pauses main review audio, and starts English TTS", async () => {
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
 
     expect(mainAudio.pause).toHaveBeenCalled();
     await waitFor(() => expect(speak).toHaveBeenCalled());
     expect((speak.mock.calls[0][0] as SpeechSynthesisUtterance).text).toBe(card.fix_en);
-    expect((screen.getByRole("button", { name: /原句/ }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /Original/ }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("shows honest errors for microphone denial without locking the record button", async () => {
     getUserMedia.mockRejectedValueOnce(new DOMException("denied", "NotAllowedError"));
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    fireEvent.click(screen.getByRole("button", { name: "开始重录" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record a take" }));
 
-    await waitFor(() => expect(screen.getByText("麦克风权限被拒绝，允许后可以再试。")).toBeTruthy());
-    expect((screen.getByRole("button", { name: "开始重录" }) as HTMLButtonElement).disabled).toBe(false);
+    await waitFor(() => expect(screen.getByText("Microphone access was denied. Allow access and try again.")).toBeTruthy());
+    expect((screen.getByRole("button", { name: "Record a take" }) as HTMLButtonElement).disabled).toBe(false);
   });
 
   it("records audio-only takes, replays the newest take, and revokes blobs on close", async () => {
     const track = new FakeTrack();
     getUserMedia.mockResolvedValueOnce(new FakeStream([track]));
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    fireEvent.click(screen.getByRole("button", { name: "开始重录" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record a take" }));
 
     await waitFor(() => expect(getUserMedia).toHaveBeenCalledWith({ audio: true }));
-    fireEvent.click(screen.getByRole("button", { name: "停止重录" }));
+    fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
 
-    await waitFor(() => expect((screen.getByRole("button", { name: /重录/ }) as HTMLButtonElement).disabled).toBe(false));
+    await waitFor(() => expect((screen.getByRole("button", { name: /Your take/ }) as HTMLButtonElement).disabled).toBe(false));
     expect(track.stop).toHaveBeenCalledTimes(1);
     expect(createObjectURL).toHaveBeenCalledTimes(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "关闭跟读练习" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close sentence practice" }));
     expect(revokeObjectURL).toHaveBeenCalledWith("blob:take");
   });
 
@@ -184,9 +184,9 @@ describe("Say-it-better practice panel", () => {
       resolveStream = resolve;
     }));
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    fireEvent.click(screen.getByRole("button", { name: "开始重录" }));
-    fireEvent.click(screen.getByRole("button", { name: "关闭跟读练习" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record a take" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close sentence practice" }));
 
     resolveStream(new FakeStream([track]));
 
@@ -196,27 +196,27 @@ describe("Say-it-better practice panel", () => {
 
   it("closes practice playback when the main review audio starts", async () => {
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
 
-    await screen.findByRole("region", { name: "跟读练习" });
+    await screen.findByRole("region", { name: "Sentence practice" });
     expect(mainPlayHandler).toBeTruthy();
 
     mainPlayHandler?.(new Event("play"));
 
-    await waitFor(() => expect(screen.queryByRole("region", { name: "跟读练习" })).toBeNull());
+    await waitFor(() => expect(screen.queryByRole("region", { name: "Sentence practice" })).toBeNull());
     expect(cancel).toHaveBeenCalled();
   });
 
   it("clears the retired take before reopening a tray", async () => {
     getUserMedia.mockResolvedValueOnce(new FakeStream());
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    fireEvent.click(screen.getByRole("button", { name: "开始重录" }));
-    fireEvent.click(await screen.findByRole("button", { name: "停止重录" }));
-    expect(screen.getByText("录好了，听听这一次。")).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "关闭跟读练习" }));
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    expect((screen.getByRole("button", { name: "重录 播放" }) as HTMLButtonElement).disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    fireEvent.click(screen.getByRole("button", { name: "Record a take" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    expect(screen.getByText("Take recorded. Listen to your version.")).toBeTruthy();
+    fireEvent.click(screen.getByRole("button", { name: "Close sentence practice" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    expect((screen.getByRole("button", { name: "Your take Play" }) as HTMLButtonElement).disabled).toBe(true);
   });
 
   it("never speaks if an English voice arrives after closing the tray", async () => {
@@ -224,8 +224,8 @@ describe("Say-it-better practice panel", () => {
     getVoices.mockReturnValueOnce([]);
     window.speechSynthesis.addEventListener = vi.fn((type, listener) => { if (type === "voiceschanged") ready.current = listener as EventListener; });
     renderReport();
-    fireEvent.click(screen.getByRole("button", { name: "跟读这句" }));
-    fireEvent.click(screen.getByRole("button", { name: "关闭跟读练习" }));
+    fireEvent.click(screen.getByRole("button", { name: "Practice this sentence" }));
+    fireEvent.click(screen.getByRole("button", { name: "Close sentence practice" }));
     expect(ready.current).toBeTruthy();
     ready.current?.(new Event("voiceschanged"));
     await Promise.resolve();

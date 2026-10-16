@@ -24,7 +24,8 @@ export default function AnalysisPanel(props: {
   currentTime: number;
   onSeek: (t: number) => void;
 }) {
-  const { stats, moments, sentences, rate_series: rateSeries } = props.session;
+  const { stats, moments, sentences, rate_series: rateSeries = [] } = props.session;
+  const prosody = props.session.prosody ?? { monotone: null, mean_hz: 0, range_st: 0 };
   const [open, setOpen] = useState<Set<string>>(new Set());
   const toggle = (key: string) =>
     setOpen((prev) => {
@@ -47,35 +48,35 @@ export default function AnalysisPanel(props: {
 
   improve.push({
     key: "filler",
-    label: "语气词",
-    value: `${stats.filler_count} 个填充词，${fillerPct}%`,
+    label: "Fillers",
+    value: `${stats.filler_count} fillers · ${fillerPct}%`,
     muted: fillerPct <= 3,
-    tip: "目标 ≤3%：用停顿替代 um。",
+    tip: "Aim for ≤3% fillers. Pause instead of saying um.",
     chips: fillerGroups.map((g) => ({ label: `${g.count} ${g.token}`, time: g.start })),
   });
   improve.push({
     key: "weak",
-    label: "弱化词",
-    value: `${stats.weak_filler_count} 次，${weakPct}%`,
+    label: "Weak words",
+    value: `${stats.weak_filler_count} occurrences · ${weakPct}%`,
     muted: weakPct <= 5,
-    tip: "少用 like、you know，直接说结论。",
+    tip: "Use fewer phrases like “like” and “you know”. Get to the point.",
     chips: weakGroups.map((g) => ({ label: `${g.count} ${g.token}`, time: g.start })),
   });
   if (repeatMoments.length) {
     improve.push({
       key: "repeat",
-      label: "重复",
-      value: `${repeatMoments.length} 次连用`,
-      tip: "连用多半是紧张。停一下，再说一遍。",
+      label: "Repetition",
+      value: `${repeatMoments.length} repetitions`,
+      tip: "Pause briefly before continuing instead of repeating a word.",
       chips: repeatMoments.map((m) => ({ label: m.detail, time: m.start })),
     });
   }
   if (topOpener && topOpener[1] >= 3) {
     improve.push({
       key: "opener",
-      label: "句子开头语",
+      label: "Sentence openers",
       value: `"${topOpener[0]}", ${openerPct}%`,
-      tip: `${openerPct}% 的句子以 "${topOpener[0]}" 开头。多换几种承接：Additionally / What's more / On top of that。`,
+      tip: `${openerPct}% of sentences start with "${topOpener[0]}". Vary your transitions: Additionally / What's more / On top of that.`,
       chips: openerChips(sentences, stats.top_openers).map((c) => ({
         label: `${fmtTime(c.time)} ${c.token}`,
         time: c.time,
@@ -85,63 +86,63 @@ export default function AnalysisPanel(props: {
   if (fillerPct <= 3) {
     good.push({
       key: "filler-clean",
-      label: "语气词",
-      value: `仅 ${stats.filler_count} 个，${fillerPct}%`,
+      label: "Fillers",
+      value: `Only ${stats.filler_count} fillers · ${fillerPct}%`,
       muted: true,
-      tip: "填充词控制得很好，保持这个节奏。",
+      tip: "Your fillers are under control. Keep this rhythm.",
       chips: fillerGroups.map((g) => ({ label: `${g.count} ${g.token}`, time: g.start })),
     });
   }
   if (!repeatMoments.length) {
     good.push({
       key: "repeat-clean",
-      label: "重复",
-      value: "0 次连用",
+      label: "Repetition",
+      value: "0 repetitions",
       muted: true,
-      tip: "没有同词连用，表达连贯。",
+      tip: "No consecutive word repetition. Keep speaking smoothly.",
     });
   }
 
   const delivery: Row[] = [
     {
       key: "rate",
-      label: "语速控制",
-      value: `${Math.round(stats.net_wpm)} 词/分钟`,
+      label: "Speaking pace",
+      value: `${Math.round(stats.net_wpm)} wpm`,
       tip:
         stats.net_wpm < 95
-          ? "语速偏慢，把句子连起来说。"
+          ? "Try connecting your phrases for a steadier pace."
           : stats.net_wpm > 185
-            ? "语速偏快，关键结论前停一拍。"
-            : "语速舒适。",
+            ? "Slow down and pause before key points."
+            : "Your pace is comfortable.",
       body: (
         <div className="rate-body">
           <RateGauge wpm={stats.net_wpm} />
-          <div className="chart-title">语速变化</div>
+          <div className="chart-title">Pace over time</div>
           <RateChart points={rateSeries} duration={stats.duration_s || 1} currentTime={props.currentTime} onSeek={props.onSeek} />
         </div>
       ),
     },
     {
       key: "pitch",
-      label: "语调表现",
+      label: "Vocal variety",
       value:
-        props.session.prosody.monotone === null
-          ? "证据不足"
-          : `${Math.round(props.session.prosody.mean_hz)} Hz · 跨度 ${props.session.prosody.range_st} 半音`,
+        prosody.monotone === null
+          ? "Not enough evidence"
+          : `${Math.round(prosody.mean_hz)} Hz · range ${prosody.range_st} semitones`,
       tip:
-        props.session.prosody.monotone === null
-          ? "有效语音太少，无法判断。"
-          : props.session.prosody.monotone
+        prosody.monotone === null
+          ? "Not enough voiced audio to assess vocal variety."
+          : prosody.monotone
             ? props.session.scenario === "speech"
-              ? "语调偏平：关键句抬高音调，收尾放缓。"
-              : "语调偏平像背稿。重点句稍作强调。"
+              ? "Add emphasis to key points and slow down at the end."
+              : "Vary your pitch to emphasize key points."
             : props.session.scenario === "speech"
-              ? "语调有起伏，保持。"
-              : "语调自然，保持。",
+              ? "Your pitch varies well. Keep it up."
+              : "Your intonation sounds natural.",
       body: (
         <div className="rate-body">
-          <div className="chart-title">音高曲线</div>
-          <PitchChart points={props.session.pitch_series} duration={stats.duration_s || 1} />
+          <div className="chart-title">Pitch over time</div>
+          <PitchChart points={props.session.pitch_series ?? []} duration={stats.duration_s || 1} />
         </div>
       ),
     },
@@ -152,17 +153,17 @@ export default function AnalysisPanel(props: {
     const notePct = Math.round(g.note_ratio * 100);
     delivery.push({
       key: "gaze",
-      label: "眼神与表情",
-      value: `看稿 ${notePct}% · 扫视 ${g.coverage}/3 区`,
+      label: "Eye contact",
+      value: `Looking down ${notePct}% · coverage ${g.coverage}/3 zones`,
       tip:
         notePct >= 15
-          ? "少低头：要点记在心里，不是纸上。"
+          ? "Look up more often. Keep key points in mind."
           : g.fixed_ratio >= 0.7
-            ? "视线扫起来，别死盯一处。"
-            : "眼神很稳，保持。",
+            ? "Share your gaze across the audience."
+            : "Your eye contact is steady.",
       body: (
         <div className="rate-body">
-          <div className="chart-title">九宫格=停留热度（下排=低头）· 条带=时间线 · 点格子跳到那一刻</div>
+          <div className="chart-title">Gaze heatmap · Bottom row: looking down · Select a cell to replay</div>
           <GazeHeatmap points={props.session.gaze_series} duration={stats.duration_s || 1} currentTime={props.currentTime} onSeek={props.onSeek} />
         </div>
       ),
@@ -174,7 +175,7 @@ export default function AnalysisPanel(props: {
     const hasDetail = Boolean(row.tip || row.chips?.length || row.body);
     return (
       <div key={row.key} className={`arow ${isOpen ? "open" : ""} ${row.muted ? "muted-row" : ""}`}>
-        <button className="arow-head" onClick={() => hasDetail && toggle(row.key)} disabled={!hasDetail}>
+        <button className="arow-head" onClick={() => hasDetail && toggle(row.key)} disabled={!hasDetail} aria-expanded={hasDetail ? isOpen : undefined}>
           <span className={`caret ${hasDetail ? "" : "hidden"}`}>{isOpen ? "⌄" : "›"}</span>
           <span className="arow-label">{row.label}</span>
           <span className="arow-value">{row.value}</span>
@@ -210,16 +211,16 @@ export default function AnalysisPanel(props: {
 
   return (
     <div className="panel analysis">
-      <div className="panel-title num">表达分析</div>
+      <h2 className="panel-title">Delivery analysis</h2>
       {good.length > 0 && (
         <>
-          <div className="group-label">做得好</div>
+          <div className="group-label">Strengths</div>
           {good.map(renderRow)}
         </>
       )}
-      <div className="group-label">可以改进</div>
+      <div className="group-label">To improve</div>
       {improve.map(renderRow)}
-      <div className="group-label">交付</div>
+      <div className="group-label">Delivery</div>
       {delivery.map(renderRow)}
     </div>
   );

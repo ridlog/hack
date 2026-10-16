@@ -14,7 +14,7 @@ type View =
   | { name: "history" }
   | { name: "review"; session: SessionT };
 
-const STEPS = ["转写", "检测卡壳", "整理点评"];
+const STEPS = ["Transcribing", "Finding hesitations", "Preparing feedback"];
 
 function ProcessingSteps() {
   const [step, setStep] = useState(0);
@@ -65,7 +65,7 @@ export default function App() {
       if (push) window.history.pushState(null, "", `?s=${encodeURIComponent(session.id)}`);
       setView({ name: "review", session });
     } catch {
-      if (!controller.signal.aborted) setError("这次练习暂时无法打开，请重试或选择另一条。");
+      if (!controller.signal.aborted) setError("Unable to open this practice. Try again or choose another session.");
     } finally {
       if (requestRef.current === controller) {
         requestRef.current = null;
@@ -130,30 +130,30 @@ export default function App() {
           <div className="brand">
             <img src="/logo.svg" alt="" className="brand-logo" />
             <span className="brand-name">elo</span>
-            <span className="brand-sub">英文演讲教练</span>
+            <span className="brand-sub">English speaking coach</span>
           </div>
           {auth === "ok" && (
-            <nav className="nav-actions" aria-label="主导航">
-              <button className={`btn btn-ghost nav-history ${view.name === "history" ? "active" : ""}`} disabled={captureActive || view.name === "processing"} aria-current={view.name === "history" ? "page" : undefined} onClick={goHistory}>练习历史</button>
-              {view.name !== "record" && <button className="btn btn-ghost" disabled={view.name === "processing"} onClick={goRecord}>新练习</button>}
+            <nav className="nav-actions" aria-label="Main navigation">
+              <button className={`btn btn-ghost nav-history ${view.name === "history" ? "active" : ""}`} disabled={captureActive || view.name === "processing"} aria-current={view.name === "history" ? "page" : undefined} onClick={goHistory}>Practice history</button>
+              {view.name !== "record" && <button className="btn btn-ghost" disabled={view.name === "processing"} onClick={goRecord}>New practice</button>}
             </nav>
           )}
         </header>
         <main className="main">
-          {error && <div className="error app-notice" role="alert">{error}<button className="btn btn-ghost" onClick={() => setError("")}>关闭</button></div>}
-          {loadingReview && <div className="app-loading" role="status"><span className="spinner-inline" aria-hidden />正在打开复盘…</div>}
+          {error && <div className="error app-notice" role="alert">{error}<button className="btn btn-ghost" onClick={() => setError("")}>Dismiss</button></div>}
+          {loadingReview && <div className="app-loading" role="status"><span className="spinner-inline" aria-hidden />Opening review…</div>}
           <AnimatePresence mode="wait">
             <motion.div key={view.name + (view.name === "review" ? view.session.id : "")} initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }} transition={{ duration: 0.22, ease: "easeOut" }}>
               {auth === "checking" && <div className="processing"><div className="spinner" /></div>}
               {auth === "required" && <LoginView />}
               {auth === "ok" && view.name === "record" && <RecordView initialQuestion={question} onQuestionChange={setQuestion} onCaptureChange={setCaptureActive} onProcessing={() => { if (renderNavigation !== navigationRef.current) return; setView({ name: "processing" }); }} onReady={(session) => { if (renderNavigation === navigationRef.current) onReady(session); }} onError={(message) => { if (renderNavigation !== navigationRef.current) return; setCaptureActive(false); setError(message); setView({ name: "record" }); }} />}
-              {auth === "ok" && view.name === "processing" && <div className="processing"><div className="spinner" /><p>正在分析…</p><ProcessingSteps /></div>}
+              {auth === "ok" && view.name === "processing" && <div className="processing"><div className="spinner" /><p>Analyzing…</p><ProcessingSteps /></div>}
               {auth === "ok" && view.name === "review" && <ReviewView session={view.session} onRetake={onRetake} />}
               {auth === "ok" && view.name === "history" && <HistoryView onOpenSession={(id) => { void openSession(id); }} onNewPractice={goRecord} />}
             </motion.div>
           </AnimatePresence>
         </main>
-        <footer className="site-footer"><span>elo · 让表达更像你自己</span><span>Practice makes confidence.</span></footer>
+        <footer className="site-footer"><span>elo · Speak with confidence</span><span>Practice makes confidence.</span></footer>
       </div>
     </MotionConfig>
   );

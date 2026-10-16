@@ -56,10 +56,10 @@ export default function HistoryView(props: {
 
   if (status === "loading") {
     return (
-      <section className="history-view history-view-loading" aria-label="练习历史">
+      <section className="history-view history-view-loading" aria-label="Practice history">
         <div className="panel history-hero">
           <div role="status" className="muted">
-            正在加载练习历史
+            Loading practice history
           </div>
           {[0, 1, 2].map((i) => (
             <div key={i} className="history-skeleton-row" data-testid="history-skeleton-row" />
@@ -71,12 +71,12 @@ export default function HistoryView(props: {
 
   if (status === "error") {
     return (
-      <section className="history-view" aria-label="练习历史">
+      <section className="history-view" aria-label="Practice history">
         <div className="panel history-empty">
-          <p className="panel-title">练习历史</p>
-          <p>练习历史加载失败，请稍后重试。</p>
+          <p className="panel-title">Practice history</p>
+          <p>Unable to load practice history. Please try again.</p>
           <button className="btn" onClick={() => setReloadKey((key) => key + 1)}>
-            重试
+            Retry
           </button>
         </div>
       </section>
@@ -85,13 +85,13 @@ export default function HistoryView(props: {
 
   if (sessions.length === 0) {
     return (
-      <section className="history-view" aria-label="练习历史">
+      <section className="history-view" aria-label="Practice history">
         <div className="panel history-empty">
-          <p className="panel-title">练习历史</p>
-          <h1>每一次练习，都算数。</h1>
-          <p className="muted">录完第一段后，这里会留下你的进步证据。</p>
+          <p className="panel-title">Practice history</p>
+          <h1>Every practice counts.</h1>
+          <p className="muted">Complete your first practice to track your progress here.</p>
           <button className="btn" onClick={onNewPractice}>
-            开始新练习
+            Start a new practice
           </button>
         </div>
       </section>
@@ -99,19 +99,19 @@ export default function HistoryView(props: {
   }
 
   return (
-    <section className="history-view" aria-label="练习历史">
+    <section className="history-view" aria-label="Practice history">
       <div className="history-head">
         <div>
-          <p className="panel-title">进步曲线</p>
-          <h1 className="history-title">你的练习证据</h1>
-          <p className="muted small">当前浏览器的练习 · 保留 {history?.retention_days ?? 14} 天</p>
+          <p className="panel-title">Progress over time</p>
+          <h1 className="history-title">Your practice progress</h1>
+          <p className="muted small">Practice in this browser · Saved for {history?.retention_days ?? 14} days</p>
         </div>
       </div>
 
       <div className="history-grid">
         <div className="panel history-trend-panel">
-          <div className="history-controls" aria-label="历史筛选">
-            <div className="history-segment" role="radiogroup" aria-label="趋势指标">
+          <div className="history-controls" aria-label="History filters">
+            <div className="history-segment" role="radiogroup" aria-label="Trend metric">
               {METRICS.map((item) => (
                 <button
                   key={item.key}
@@ -125,11 +125,11 @@ export default function HistoryView(props: {
                 </button>
               ))}
             </div>
-            <div className="history-segment" role="radiogroup" aria-label="场景">
+            <div className="history-segment" role="radiogroup" aria-label="Scenario">
               {[
-                ["all", "全部"],
-                ["speech", "演讲"],
-                ["interview", "问答"],
+                ["all", "All"],
+                ["speech", "Speech"],
+                ["interview", "Q&A"],
               ].map(([key, label]) => (
                 <button
                   key={key}
@@ -148,13 +148,13 @@ export default function HistoryView(props: {
           <div className="history-current">
             <div className="history-current-value mono">{formatMetric(latestValue, metric)}</div>
             <div className="muted">{definition.label}</div>
-            {change && <div className="muted small">最近有记录的一次 · {formatDate(sessions.find((s) => s.id === change.latestId)!.created_at)}</div>}
+            {change && <div className="muted small">Latest recorded practice · {formatDate(sessions.find((s) => s.id === change.latestId)!.created_at)}</div>}
             {change?.delta !== null && change?.delta !== undefined ? (
               <div className={change.improved === true ? "history-change is-good" : "history-change"}>
-                较上次{change.scenario === "speech" ? "演讲" : "问答"} {formatDelta(change.delta, metric)}
+                vs. previous {change.scenario === "speech" ? "speech" : "Q&A"}: {formatDelta(change.delta, metric)}
               </div>
             ) : (
-              <div className="history-change muted">同场景再练一次，就能看到环比。</div>
+              <div className="history-change muted">Practice this scenario again to compare your progress.</div>
             )}
           </div>
 
@@ -168,18 +168,18 @@ export default function HistoryView(props: {
         </div>
 
         <div className="panel history-crutch-card">
-          <p className="panel-title">本周口头禅</p>
+          <p className="panel-title">Frequent words this week</p>
           {weeklyCrutches.length === 0 ? (
-            <p className="muted">这周还没有明显高频依赖词。</p>
+            <p className="muted">No frequent crutch words this week.</p>
           ) : (
             <ul className="history-crutch-list">
               {weeklyCrutches.map((item) => (
                 <li key={item.word} className="history-crutch-item">
                   <span className="mono history-crutch-word">{item.word}</span>
-                  <span className="chip chip-amber">{item.count} 次</span>
+                  <span className="chip chip-amber">{item.count} times</span>
                   <span className="muted">{item.replacement}</span>
                   <button className="time-chip" onClick={() => onOpenSession(item.sessionIds[item.sessionIds.length - 1])}>
-                    看来源
+                    View source
                   </button>
                 </li>
               ))}
@@ -188,8 +188,8 @@ export default function HistoryView(props: {
         </div>
       </div>
 
-      <section className="panel history-list-panel" aria-label="全部练习">
-        <p className="panel-title">全部练习</p>
+      <section className="panel history-list-panel" aria-label="All practices">
+        <p className="panel-title">All practices</p>
         <div className="history-list">
           {newest.map((session) => (
             <HistoryRow key={session.id} session={session} metric={metric} onOpenSession={onOpenSession} />
@@ -210,10 +210,10 @@ function HistoryRow(props: {
     <button
       className="history-row"
       onClick={() => onOpenSession(session.id)}
-      aria-label={`${session.question}，${session.scenario === "speech" ? "演讲" : "问答"}，${formatDate(session.created_at)}`}
+      aria-label={`${session.question}, ${session.scenario === "speech" ? "Speech" : "Q&A"}, ${formatDate(session.created_at)}`}
     >
       <span className={`chip ${session.scenario === "speech" ? "chip-amber" : "chip-teal"}`}>
-        {session.scenario === "speech" ? "演讲" : "问答"}
+        {session.scenario === "speech" ? "Speech" : "Q&A"}
       </span>
       <span className="history-row-main">
         <span className="history-row-title">{session.question}</span>
@@ -237,7 +237,7 @@ function TrendChart(props: {
   const chart = layoutTrend(points, metric);
   const valid = chart.points.filter((point) => point.value !== null);
   return (
-    <div role="group" aria-label="进步曲线">
+    <div role="group" aria-label="Progress over time">
       <div className="history-chart-scroll">
         <div className="history-chart-canvas" style={{ width: chart.width, height: chart.height }}>
           <svg width={chart.width} height={chart.height} className="history-chart" aria-hidden="true">
@@ -260,7 +260,7 @@ function TrendChart(props: {
               type="button"
               className="history-chart-point"
               style={{ left: point.x, top: point.y! }}
-              aria-label={`${point.question}，${formatDate(point.createdAt)}，${formatMetric(point.value, metric)}`}
+              aria-label={`${point.question}, ${formatDate(point.createdAt)}，${formatMetric(point.value, metric)}`}
               onFocus={() => onActivePoint(point)}
               onBlur={() => onActivePoint(null)}
               onMouseEnter={() => onActivePoint(point)}
@@ -271,7 +271,7 @@ function TrendChart(props: {
         </div>
       </div>
       <div className="history-chart-foot">
-        <span className="muted small">{valid.length === 1 ? "再练两次，曲线会更清楚。" : valid.length === 0 ? metricDefinition(metric).empty : "点圆点，回看那次练习。"}</span>
+        <span className="muted small">{valid.length === 1 ? "A few more practices will make your trend clearer." : valid.length === 0 ? metricDefinition(metric).empty : "Select a point to review that practice."}</span>
         <AnimatePresence mode="wait">
           {activePoint && (
             <motion.div role="tooltip" className="history-tooltip" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.12 }}>
@@ -291,6 +291,6 @@ function formatDelta(delta: number, metric: HistoryMetricKey): string {
   const value = Math.abs(delta).toFixed(definition.precision);
   const sign = delta > 0 ? "+" : delta < 0 ? "-" : "";
   if (metric === "net_wpm") return `${sign}${value} wpm`;
-  if (metric === "pitch_range") return `${sign}${value} 半音`;
-  return `${sign}${value} 个百分点`;
+  if (metric === "pitch_range") return `${sign}${value} semitones`;
+  return `${sign}${value} percentage points`;
 }

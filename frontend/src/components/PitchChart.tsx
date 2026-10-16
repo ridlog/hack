@@ -16,12 +16,12 @@ export default function PitchChart(props: { points: PitchPointT[]; duration: num
     .map((p, i) => `${i === 0 ? "M" : "L"} ${x(p.t, duration).toFixed(1)} ${y(p.hz).toFixed(1)}`)
     .join(" ");
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="rate-chart" role="img" aria-label="语调曲线">
+    <svg viewBox={`0 0 ${W} ${H}`} className="rate-chart" role="img" aria-label="Pitch contour">
       {points.length > 1 && <path d={path} stroke="var(--rose)" strokeWidth="2" fill="none" strokeLinecap="round" opacity="0.85" />}
       {points.length === 1 && <circle cx={x(points[0].t, duration)} cy={y(points[0].hz)} r="4" fill="var(--rose)" />}
       {points.length === 0 && (
         <text x={W / 2} y={H / 2} textAnchor="middle" className="chart-label">
-          没有检测到足够的有效语音，无法绘制语调
+          Not enough voiced audio to display pitch
         </text>
       )}
       <text x={4} y={y(HZ_HI) + 4} className="chart-label mono">{HZ_HI}Hz</text>

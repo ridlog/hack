@@ -23,7 +23,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
   const [recorderState, setRecorderState] = useState<RecorderState>("idle");
   const [elapsed, setElapsed] = useState(0);
   const [retakeUrl, setRetakeUrl] = useState<string | null>(null);
-  const [message, setMessage] = useState("先听示范，再录一遍。");
+  const [message, setMessage] = useState("Listen to the model, then record your take.");
   const [error, setError] = useState<string | null>(null);
   const clip = useMemo(() => buildOriginalClip(sentences, card.quote_en, card.quote_time), [sentences, card]);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -89,7 +89,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
 
   const openPanel = () => {
     setError(null);
-    setMessage("先听示范，再录一遍。");
+    setMessage("Listen to the model, then record your take.");
     onOpenChange(true);
   };
 
@@ -100,13 +100,13 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
     pauseMainAudio();
     const synth = window.speechSynthesis;
     if (!synth || typeof SpeechSynthesisUtterance === "undefined") {
-      setError("这个浏览器不支持本机英文示范语音。");
+      setError("This browser does not support local English speech.");
       return;
     }
     const voice = await waitForEnglishVoice(synth);
     if (!mountedRef.current || !openRef.current || sessionRef.current !== session || playbackRef.current !== playback) return;
     if (!voice) {
-      setError("没有找到可用的英文示范语音。");
+      setError("No local English voice is available.");
       return;
     }
     const utterance = new SpeechSynthesisUtterance(card.fix_en ?? "");
@@ -118,7 +118,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
       if (!started && mountedRef.current && openRef.current && sessionRef.current === session && playbackRef.current === playback) {
         synth.cancel();
         setPlaying(null);
-        setError("示范语音没有开始播放，可以稍后再试。");
+        setError("The model audio did not start. Please try again.");
       }
     }, 2500);
     speechTimerRef.current = watchdog;
@@ -129,10 +129,10 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
       speechTimerRef.current = window.setTimeout(() => {
         if (playbackRef.current !== playback) return;
         stopAllPlayback();
-        setError("示范语音播放超时，请再试一次。");
+        setError("Model audio timed out. Please try again.");
       }, 30000);
       setPlaying("demo");
-      setMessage("听完示范后，录一遍自己的版本。");
+      setMessage("Listen to the model, then record your own version.");
     };
     utterance.onend = () => {
       if (!mountedRef.current || !openRef.current || sessionRef.current !== session || playbackRef.current !== playback) return;
@@ -143,10 +143,10 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
       if (!mountedRef.current || !openRef.current || sessionRef.current !== session || playbackRef.current !== playback) return;
       if (speechTimerRef.current != null) window.clearTimeout(speechTimerRef.current);
       setPlaying(null);
-      setError("示范语音播放失败，请再点一次示范。");
+      setError("Model audio failed. Select Model to try again.");
     };
     try { synth.speak(utterance); }
-    catch { stopAllPlayback(); setError("示范语音暂时不可用，请再试一次。"); }
+    catch { stopAllPlayback(); setError("Model audio is unavailable. Please try again."); }
   }
 
   async function startRecording() {
@@ -154,19 +154,19 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
     pauseMainAudio();
     setError(null);
     if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
-      setError("这个浏览器暂时不支持单句重录。");
+      setError("This browser does not support sentence recording.");
       return;
     }
 
     const session = ++sessionRef.current;
     setRecorderState("requesting");
     setElapsed(0);
-    setMessage("等待麦克风授权…");
+    setMessage("Waiting for microphone permission…");
     gumTimerRef.current = window.setTimeout(() => {
       if (sessionRef.current !== session) return;
       sessionRef.current++;
       setRecorderState("idle");
-      setError("麦克风没有响应，请关闭权限弹窗后再试。");
+      setError("The microphone did not respond. Dismiss the permission prompt and try again.");
     }, 15000);
 
     let stream: MediaStream | null = null;
@@ -193,7 +193,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
         if (event.data.size > 0) chunksRef.current.push(event.data);
       };
       recorder.onerror = () => {
-        setError("录音启动失败，请确认麦克风没有被占用。");
+        setError("Recording failed to start. Check that your microphone is available.");
         stopRecording();
       };
       recorder.onstop = () => {
@@ -206,7 +206,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
           objectUrlsRef.current.clear();
           const url = objectUrlsRef.current.add(blob);
           setRetakeUrl(url);
-          setMessage("录好了，听听这一次。");
+          setMessage("Take recorded. Listen to your version.");
         }
         if (mountedRef.current && openRef.current && sessionRef.current === session) {
           setRecorderState("idle");
@@ -215,7 +215,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
       };
       recorder.start();
       setRecorderState("recording");
-      setMessage("正在录这一句，最长 30 秒。");
+      setMessage("Recording your take, up to 30 seconds.");
       recordTimerRef.current = window.setInterval(() => setElapsed((value) => value + 1), 1000);
     } catch (err) {
       if (!mountedRef.current || !openRef.current || sessionRef.current !== session) { stopStream(stream); return; }
@@ -266,7 +266,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
     setPlaying("original");
     void audio.play().catch(() => {
       setPlaying(null);
-      setError("原句音频播放失败。");
+      setError("Original audio failed to play.");
     });
   }
 
@@ -279,7 +279,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
     setPlaying("retake");
     void audio.play().catch(() => {
       setPlaying(null);
-      setError("重录音频播放失败。");
+      setError("Your take failed to play.");
     });
   }
 
@@ -336,7 +336,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
   return (
     <div className="sentence-practice">
       <button type="button" className="time-chip sentence-practice-entry" onClick={openPanel}>
-        跟读这句
+        Practice this sentence
       </button>
 
       {open && (
@@ -344,15 +344,15 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
           ref={panelRef}
           className="sentence-practice-panel"
           role="region"
-          aria-label="跟读练习"
+          aria-label="Sentence practice"
           tabIndex={-1}
         >
           <div className="sentence-practice-head">
             <div>
-              <div className="fix-label">跟读练习</div>
+              <div className="fix-label">Sentence practice</div>
             </div>
-            <button type="button" className="time-chip" onClick={closePanel} aria-label="关闭跟读练习">
-              关闭
+            <button type="button" className="time-chip" onClick={closePanel} aria-label="Close sentence practice">
+              Dismiss
             </button>
           </div>
 
@@ -374,19 +374,19 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
 
           <div className="sentence-practice-actions">
             <PracticeButton
-              label="原句"
+              label="Original"
               active={playing === "original"}
               disabled={!clip.ok || micBusy}
               onClick={playing === "original" ? pauseCurrent : playOriginal}
             />
             <PracticeButton
-              label="示范"
+              label="Model"
               active={playing === "demo"}
               disabled={!card.fix_en || micBusy}
               onClick={playing === "demo" ? pauseCurrent : playDemo}
             />
             <PracticeButton
-              label="重录"
+              label="Your take"
               active={playing === "retake"}
               disabled={!retakeUrl || micBusy}
               onClick={playing === "retake" ? pauseCurrent : playRetake}
@@ -399,7 +399,7 @@ export default function SentencePractice({ card, sentences, audioUrl, mainAudioR
             onClick={recording ? stopRecording : startRecording}
             disabled={requesting}
           >
-            {recording ? "停止重录" : requesting ? "等待授权…" : retakeUrl ? "再录一次" : "开始重录"}
+            {recording ? "Stop recording" : requesting ? "Waiting for permission…" : retakeUrl ? "Record again" : "Record a take"}
           </button>
           {recording && (
             <span className="mono small sentence-practice-timer" aria-live="polite">
@@ -431,7 +431,7 @@ function PracticeButton({
       disabled={disabled}
       aria-pressed={active}
     >
-      {label} {active ? "暂停" : "播放"}
+      {label} {active ? "Pause" : "Play"}
     </button>
   );
 }
@@ -453,9 +453,9 @@ function recorderOptions(): MediaRecorderOptions | undefined {
 
 function microphoneErrorMessage(err: unknown): string {
   const name = err instanceof DOMException ? err.name : "";
-  if (name === "NotAllowedError" || name === "SecurityError") return "麦克风权限被拒绝，允许后可以再试。";
-  if (name === "NotFoundError") return "没有找到可用的麦克风。";
-  return "麦克风暂时不可用，请确认没有被其他应用占用。";
+  if (name === "NotAllowedError" || name === "SecurityError") return "Microphone access was denied. Allow access and try again.";
+  if (name === "NotFoundError") return "No microphone was found.";
+  return "The microphone is unavailable. Check that another app is not using it.";
 }
 
 function waitForEnglishVoice(synth: SpeechSynthesis): Promise<SpeechSynthesisVoice | null> {
