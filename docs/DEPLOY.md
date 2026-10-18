@@ -1,8 +1,9 @@
 # 部署指南 · elo.aicervending.com
 
-> **当前线上状态（2026-10-03）**：已部署并通过全链路验证。实际采用**路径 D（VPS 上自托管 Zeabur/k3s）**：
-> venv 装依赖 + hostPath Pod + Service/Ingress，Zeabur 网关自动签发 Let's Encrypt 证书。
-> 实测占用 63Mi 内存 / 127M 磁盘。清单见 [deploy/k8s.yaml](../deploy/k8s.yaml)（含完整步骤注释）。
+> **当前线上状态（2026-10-18）**：生产使用路径 D：VPS 上自托管 Zeabur/k3s，通过 hostPath 挂载 `/opt/elo/backend` 和 `/opt/elo/frontend`。已发布应用提交 `8d5b93b`（英文界面、纯色新设计、新 Logo、英文模型反馈）。
+> **GitHub 推送不会自动发布**：目前没有已配置的仓库自动部署工作流。需要构建、同步文件并重启 Deployment；不要把 `git push main` 当成生产发布。
+> 本次验收：线上 HTML 使用 `index-C0ig9Hiw.js` / `index-uG4SU3XB.css`；JS/CSS 均返回 200；`/api/health` 正常；服务 1/1 就绪；前端入口及 `llm.py` 的 SHA-256 与本地一致。浏览器自动预览超时，未进行登录后的真实录音验收。
+> 发布前备份：`/opt/elo/releases/pre-8d5b93b.LTe8t8/app-and-frontend.tar.gz`，仅包含旧代码与前端构建，不包含账号配置和用户数据。
 
 ## 目标：把 elo 部署到 `elo.aicervending.com`，带内测门禁。
 
@@ -65,12 +66,36 @@ launchd。**局限**：Mac 关机 = 网站下线，只适合内测期。
 4. 平台给 `xxx.render.com` 之类域名 → 在 DNS 把 `elo.aicervending.com` CNAME 过去
 5. 免费档会休眠，冷启动约 30s+；付费档常驻
 
-## 更新发布
+## 更新发布（当前生产：Zeabur/k3s hostPath）
+
+以下操作从本机仓库执行，服务器连接使用现有 SSH 认证。先确认工作区和目标提交，运行前后端测试，再构建前端。
 
 ```bash
-git pull && docker compose up -d --build     # 镜像重建 + 滚动重启
+npm --prefix frontend run build
+
+# 1. 备份生产代码与构建；不打包 .env 或 data。
+ssh ubuntu@43.173.98.63 'mkdir -p /opt/elo/releases && backup_dir=$(mktemp -d /opt/elo/releases/predeploy.XXXXXX) && tar -czf "$backup_dir/app-and-frontend.tar.gz" -C /opt/elo backend/app frontend/dist && echo "$backup_dir"'
+
+# 2. 同步应用代码和静态资源，保留旧 hash 文件供尚未刷新的页面加载。
+rsync -az --exclude __pycache__ --exclude '*.pyc' backend/app/ ubuntu@43.173.98.63:/opt/elo/backend/app/
+rsync -az --exclude index.html frontend/dist/ ubuntu@43.173.98.63:/opt/elo/frontend/dist/
+
+# 3. 资源到位后再原子替换入口，并重启后端以应用 Python 变更。
+rsync -az frontend/dist/index.html ubuntu@43.173.98.63:/opt/elo/frontend/.index-next.html
+ssh ubuntu@43.173.98.63 'mv /opt/elo/frontend/.index-next.html /opt/elo/frontend/dist/index.html && sudo k3s kubectl -n elo rollout restart deploy/elo && sudo k3s kubectl -n elo rollout status deploy/elo --timeout=120s'
+
+# 4. 验收入口、入口引用的 JS/CSS、Logo 和健康接口。
+curl -fsS https://elo.aicervending.com/
+curl -fsS https://elo.aicervending.com/api/health
 ```
-前端已做 no-cache 策略（index.html 禁缓存、assets 带 hash 长缓存），发新版用户刷新即生效。
+
+不要同步或覆盖生产的 `/opt/elo/backend/.env`、`data/`、`.venv/`。如果未来修改 Python 依赖，需要另外评估服务器依赖与镜像 Python 版本兼容性。
+
+需要回滚时，使用发布前已记录的备份包恢复 `backend/app`、`frontend/dist`，再重启同一个 Deployment 并验证健康接口。hostPath 部署回滚的是磁盘代码；仅执行 Kubernetes rollout undo 不会恢复文件。
+
+前端入口设置 no-cache，资源文件名带 hash。发布成功后正常刷新即可获取新入口。
+
+路径 A/C 的 Docker 部署才使用 `git pull && docker compose up -d --build`；不要在当前 k3s 服务器上混用另一套部署流程。
 
 ## 安全清单（公网前必查）
 
